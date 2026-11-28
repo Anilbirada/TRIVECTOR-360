@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trivector360}
+      POSTGRES_USER: ${POSTGRES_USER:-trivector}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeThisInProduction!}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./server/db/migrations/001_enterprise_schema.sql:/docker-entrypoint-initdb.d/02-enterprise.sql
+    networks:
+      - backend-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trivector -d trivector360"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  chroma:
+    image: chromadb/chroma:latest
+    restart: unless-stopped
+    volumes:
+      - chromadata:/chroma/chroma
+    networks:
+      - backend-internal
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-trivector}:${POSTGRES_PASSWORD:-ChangeThisInProduction!}@db:5432/${POSTGRES_DB:-trivector360}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-production-cryptographic-secret}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      CHROMA_URL: http://chroma:8000
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-internal
+      - frontend-network
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - frontend-network
+
+networks:
+  backend-internal:
+    internal: true
+  frontend-network:
+
+volumes:
+  pgdata:
+  chromadata:
