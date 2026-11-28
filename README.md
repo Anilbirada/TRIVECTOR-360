@@ -142,7 +142,8 @@ node server/tests/enterprise.test.js
 ---
 
 ## 12. Production Deployment
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full instructions on deploying with Docker Compose, Nginx, SSL certificates, and daily backup automation.
+- **Cloud Deployment on Render**: See [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md) for 1-click Blueprint and manual deployment on Render.
+- **Docker Compose & Self-Hosted**: See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full instructions on deploying with Docker Compose, Nginx, SSL certificates, and daily backup automation.
 
 ---
 
@@ -151,7 +152,8 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full instructions on deploying 
 - [Database](docs/DATABASE.md)
 - [API Reference](docs/API_DOCUMENTATION.md)
 - [Installation Guide](docs/INSTALLATION.md)
-- [Deployment Guide](docs/DEPLOYMENT.md)
+- [Docker Deployment Guide](docs/DEPLOYMENT.md)
+- [Render Cloud Deployment Guide](docs/RENDER_DEPLOYMENT.md)
 - [Security Policy](docs/SECURITY.md)
 - [User Roles Matrix](docs/USER_ROLES.md)
 - [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md)
