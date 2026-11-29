@@ -259,17 +259,18 @@ function App() {
     if (token) loadPage(page);
   }, [token, page]);
 
-  async function doLogin(e) {
-    e.preventDefault();
+  async function performLogin(targetEmail, targetPassword, roleLabel) {
     setAuthError('');
     setAuthLoading(true);
     try {
-      notify('Signing in to Trivector 360...');
-      const payload = {
-        email: (login.email || '').trim(),
-        password: (login.password || '').trim()
-      };
-      const d = await request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+      const emailVal = (targetEmail || '').trim();
+      const pwdVal = (targetPassword || '').trim();
+      setLogin({ email: emailVal, password: pwdVal });
+      notify(roleLabel ? `Signing in as ${roleLabel}...` : 'Signing in to Trivector 360...');
+      const d = await request('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: emailVal, password: pwdVal })
+      });
       localStorage.setItem('tvtoken', d.token);
       localStorage.setItem('tvuser', JSON.stringify(d.user));
       setToken(d.token);
@@ -281,6 +282,11 @@ function App() {
     } finally {
       setAuthLoading(false);
     }
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    await performLogin(login.email, login.password);
   }
 
   async function doSignup(e) {
@@ -501,56 +507,76 @@ function App() {
                   </LiquidButton>
                 </form>
 
-                {/* Quick Select Demo Accounts */}
-                <div style={{ marginTop: 18, padding: '12px 14px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
-                  <div style={{ fontSize: 11, fontWeight: 750, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
-                    Quick Demo Credentials (One-Click Fill):
+                {/* Quick Select Demo Accounts: 1-Click Instant Login */}
+                <div style={{ marginTop: 18, padding: '14px 16px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                      ⚡ 1-Click Instant Demo Login:
+                    </div>
+                    <span style={{ fontSize: 10, color: '#2563EB', fontWeight: 700, background: '#EFF6FF', padding: '2px 8px', borderRadius: 6 }}>
+                      Click Card to Enter
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                     <button
                       type="button"
-                      className="btn btn-xs btn-secondary"
-                      onClick={() => {
-                        setAuthError('');
-                        setLogin({ email: 'admin@trivector.com', password: 'Admin@123' });
-                        notify('👑 Super Admin filled: admin@trivector.com / Admin@123');
-                      }}
+                      className="btn btn-sm btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                      onClick={() => performLogin('admin@trivector.com', 'Admin@123', 'Super Admin')}
+                      disabled={authLoading}
                     >
-                      👑 Super Admin
+                      <span style={{ fontSize: 18 }}>👑</span>
+                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Super Admin</div>
+                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Full Enterprise ERP</div>
+                      </div>
                     </button>
+
                     <button
                       type="button"
-                      className="btn btn-xs btn-secondary"
-                      onClick={() => {
-                        setAuthError('');
-                        setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' });
-                        notify('🏭 Tata Advanced filled: purchasing@tataadvanced.com / Customer@123');
-                      }}
+                      className="btn btn-sm btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                      onClick={() => performLogin('purchasing@tataadvanced.com', 'Customer@123', 'Tata Advanced (Client)')}
+                      disabled={authLoading}
                     >
-                      🏭 Tata Advanced (Client)
+                      <span style={{ fontSize: 18 }}>🏭</span>
+                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tata Advanced</div>
+                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Client Portal & Orders</div>
+                      </div>
                     </button>
+
                     <button
                       type="button"
-                      className="btn btn-xs btn-secondary"
-                      onClick={() => {
-                        setAuthError('');
-                        setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' });
-                        notify('⚡ Apex Auto filled: rajesh.k@apexauto.demo / Demo@360!');
-                      }}
+                      className="btn btn-sm btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                      onClick={() => performLogin('rajesh.k@apexauto.demo', 'Demo@360!', 'Apex Auto (Client)')}
+                      disabled={authLoading}
                     >
-                      ⚡ Apex Auto
+                      <span style={{ fontSize: 18 }}>⚡</span>
+                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Apex Auto</div>
+                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Customer Statements</div>
+                      </div>
                     </button>
+
                     <button
                       type="button"
-                      className="btn btn-xs btn-secondary"
-                      onClick={() => {
-                        setAuthError('');
-                        setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' });
-                        notify('💼 VP Sales filled: amit.d@trivector.demo / Demo@360!');
-                      }}
+                      className="btn btn-sm btn-secondary"
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                      onClick={() => performLogin('amit.d@trivector.demo', 'Demo@360!', 'VP Sales')}
+                      disabled={authLoading}
                     >
-                      💼 VP Sales
+                      <span style={{ fontSize: 18 }}>💼</span>
+                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>VP Sales</div>
+                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>CRM, Leads & Quotes</div>
+                      </div>
                     </button>
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 10, color: '#64748B', textAlign: 'center' }}>
+                    Click any card above to log in instantly, or use the form to enter custom credentials.
                   </div>
                 </div>
 
