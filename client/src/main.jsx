@@ -15,6 +15,7 @@ import {
   BarChart, Bar, CartesianGrid, Legend, PieChart, Pie, Cell
 } from 'recharts';
 import './style.css';
+import AnimatedHeroSection from './components/AnimatedHeroSection.jsx';
 
 const API = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? `${window.location.origin}/api` : 'http://localhost:5000/api');
 
@@ -337,51 +338,8 @@ function App() {
 
     return (
       <div className="auth-page">
-        {/* Left Hero Pane with Industrial Automation Aesthetics */}
-        <div className="auth-hero-pane">
-          <div className="brand-wrapper">
-            <div className="brand-logo-mark">
-              <span className="brand-t">T</span>
-              <span className="brand-360">360</span>
-            </div>
-            <div className="brand-text">
-              <span className="brand-title" style={{ color: '#FFFFFF' }}>TRIVECTOR 360</span>
-              <span className="brand-subtitle" style={{ color: '#93C5FD' }}>INDUSTRIAL AUTOMATION ERP</span>
-            </div>
-          </div>
-
-          <div className="auth-hero-content">
-            <div className="page-eyebrow" style={{ color: '#93C5FD' }}>PREMIUM ENTERPRISE PLATFORM</div>
-            <h1 className="auth-hero-title">
-              Precision Automation.<br />
-              <em>Intelligent Operations.</em>
-            </h1>
-            <p className="auth-hero-desc">
-              Connect your entire industrial enterprise lifecycle — Leads, Commercial Quotations, Sales Orders,
-              Multi-Level BOMs, Warehouses, GST Invoicing, Delivery Challans, and Grounded RAG AI.
-            </p>
-
-            <div className="auth-stats-grid">
-              <div className="auth-stat-item">
-                <b>360°</b>
-                <span>Lifecycle Visibility</span>
-              </div>
-              <div className="auth-stat-item">
-                <b>100%</b>
-                <span>GST Compliant</span>
-              </div>
-              <div className="auth-stat-item">
-                <b>AI+</b>
-                <span>Grounded RAG</span>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#94A3B8', letterSpacing: 1.2 }}>
-            <span>TRIVECTOR SOLUTIONS · BANGALORE & PUNE</span>
-            <span className="demo-env-badge"><span className="dot-live" /> DEMO ENVIRONMENT</span>
-          </div>
-        </div>
+        {/* Left Hero Pane with Animated Industrial Photography & Carousel Showcase */}
+        <AnimatedHeroSection />
 
         {/* Right Form Pane with 3D Flip Card Container */}
         <div className="auth-form-pane">
@@ -390,7 +348,20 @@ function App() {
 
               {/* FRONT FACE: SIGN IN FORM */}
               <div className="auth-card-face auth-card-front">
-                <div className="auth-form-header" style={{ marginBottom: 20 }}>
+                {/* Subtle Industrial Photographic Header Banner */}
+                <div className="auth-card-photo-banner">
+                  <img
+                    src="/images/industrial/smart-factory.webp"
+                    alt="Trivector Industrial Automation"
+                    className="auth-card-banner-img"
+                  />
+                  <div className="auth-card-banner-overlay">
+                    <span className="banner-tag">SECURE ENTERPRISE ACCESS</span>
+                    <span className="banner-sub">INDUSTRY 4.0 · ROBOTICS · CONTROL SYSTEMS</span>
+                  </div>
+                </div>
+
+                <div className="auth-form-header">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div className="brand-logo-mark" style={{ width: 38, height: 38 }}>
                       <span className="brand-t" style={{ fontSize: 18 }}>T</span>
@@ -398,9 +369,9 @@ function App() {
                     </div>
                     <span className="demo-env-badge"><span className="dot-live" /> DEMO READY</span>
                   </div>
-                  <div className="page-eyebrow" style={{ marginTop: 14 }}>SECURE AUTHENTICATION</div>
-                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Sign in to Enterprise Hub</h2>
-                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Access industrial operations, CRM & analytics.</p>
+                  <div className="page-eyebrow" style={{ marginTop: 14 }}>AUTHENTICATION & ACCESS</div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Welcome Back</h2>
+                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Access industrial operations, CRM, BOMs & analytics.</p>
                 </div>
 
                 <form onSubmit={doLogin}>
@@ -420,7 +391,7 @@ function App() {
                     </div>
                   </div>
 
-                  <div className="form-group">
+                  <div className="form-group" style={{ marginBottom: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <label className="form-label">
                         Password <span className="required">*</span>
@@ -444,6 +415,21 @@ function App() {
                     />
                   </div>
 
+                  {/* Remember Me and Forgot Password */}
+                  <div className="auth-remember-row">
+                    <label className="auth-remember-label">
+                      <input type="checkbox" defaultChecked className="auth-remember-checkbox" />
+                      <span>Remember this workstation</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => notify('Password recovery instructions sent to registered system administrator.')}
+                      className="auth-forgot-btn"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+
                   <LiquidButton
                     variant="primary"
                     size="lg"
@@ -451,14 +437,14 @@ function App() {
                     type="submit"
                     loading={authLoading}
                     icon={ArrowUpRight}
-                    style={{ marginTop: 12 }}
+                    style={{ marginTop: 4 }}
                   >
                     Sign In to Platform
                   </LiquidButton>
                 </form>
 
                 {/* Quick Select Demo Accounts */}
-                <div style={{ marginTop: 20, padding: '12px 14px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
+                <div style={{ marginTop: 18, padding: '12px 14px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
                   <div style={{ fontSize: 11, fontWeight: 750, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
                     Quick Demo Credentials (One-Click Fill):
                   </div>
@@ -494,7 +480,7 @@ function App() {
                   </div>
                 </div>
 
-                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#64748B' }}>
+                <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#64748B' }}>
                   Don't have an enterprise account?{' '}
                   <button
                     type="button"
@@ -508,7 +494,20 @@ function App() {
 
               {/* BACK FACE: SIGN UP / REGISTRATION FORM */}
               <div className="auth-card-face auth-card-back">
-                <div className="auth-form-header" style={{ marginBottom: 16 }}>
+                {/* Subtle Industrial Photographic Header Banner */}
+                <div className="auth-card-photo-banner">
+                  <img
+                    src="/images/industrial/industrial-robotics.webp"
+                    alt="Client Organization Onboarding"
+                    className="auth-card-banner-img"
+                  />
+                  <div className="auth-card-banner-overlay">
+                    <span className="banner-tag">CLIENT PORTAL ONBOARDING</span>
+                    <span className="banner-sub">INSTANT ACCESS TO ORDERS, QUOTES & BOMS</span>
+                  </div>
+                </div>
+
+                <div className="auth-form-header">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div className="brand-logo-mark" style={{ width: 38, height: 38 }}>
                       <span className="brand-t" style={{ fontSize: 18 }}>T</span>
@@ -517,17 +516,17 @@ function App() {
                     <span className="demo-env-badge"><span className="dot-live" /> PORTAL ONBOARDING</span>
                   </div>
                   <div className="page-eyebrow" style={{ marginTop: 14 }}>SELF-SERVICE REGISTRATION</div>
-                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Create Client Organization</h2>
-                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Register your enterprise to view orders & quotes.</p>
+                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Create Your Account</h2>
+                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Register your enterprise to view orders, BOMs & invoices.</p>
                 </div>
 
                 <form onSubmit={doSignup}>
-                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 10 }}>
+                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 8 }}>
                     <div className="form-group" style={{ margin: 0 }}>
                       <label className="form-label" style={{ fontSize: 12 }}>Full Name <span className="required">*</span></label>
                       <input
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.name}
                         onChange={e => setSignup({ ...signup, name: e.target.value })}
                         placeholder="e.g. Vikram Sharma"
@@ -538,7 +537,7 @@ function App() {
                       <label className="form-label" style={{ fontSize: 12 }}>Company Name <span className="required">*</span></label>
                       <input
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.company_name}
                         onChange={e => setSignup({ ...signup, company_name: e.target.value })}
                         placeholder="e.g. Bharat Controls Ltd"
@@ -547,13 +546,13 @@ function App() {
                     </div>
                   </div>
 
-                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 10 }}>
+                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 8 }}>
                     <div className="form-group" style={{ margin: 0 }}>
                       <label className="form-label" style={{ fontSize: 12 }}>Work Email <span className="required">*</span></label>
                       <input
                         type="email"
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.email}
                         onChange={e => setSignup({ ...signup, email: e.target.value })}
                         placeholder="vikram@bharatctrl.com"
@@ -564,7 +563,7 @@ function App() {
                       <label className="form-label" style={{ fontSize: 12 }}>Phone Number</label>
                       <input
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.phone}
                         onChange={e => setSignup({ ...signup, phone: e.target.value })}
                         placeholder="+91 98765 43210"
@@ -587,7 +586,7 @@ function App() {
                       <input
                         type={showSignupPassword ? 'text' : 'password'}
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.password}
                         onChange={e => setSignup({ ...signup, password: e.target.value })}
                         placeholder="Min 8 characters"
@@ -599,7 +598,7 @@ function App() {
                       <input
                         type={showSignupPassword ? 'text' : 'password'}
                         className="form-input"
-                        style={{ height: 38, fontSize: 13 }}
+                        style={{ height: 36, fontSize: 13 }}
                         value={signup.confirm_password}
                         onChange={e => setSignup({ ...signup, confirm_password: e.target.value })}
                         placeholder="Repeat password"
@@ -610,7 +609,7 @@ function App() {
 
                   {/* Password Strength Meter */}
                   {signup.password && (
-                    <div style={{ marginBottom: 14 }}>
+                    <div style={{ marginBottom: 12 }}>
                       <div className="pwd-strength-bar">
                         <div
                           className="pwd-strength-fill"
@@ -630,13 +629,13 @@ function App() {
                     type="submit"
                     loading={authLoading}
                     icon={Check}
-                    style={{ marginTop: 8 }}
+                    style={{ marginTop: 6 }}
                   >
-                    Create Client Account
+                    Create Account
                   </LiquidButton>
                 </form>
 
-                <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#64748B' }}>
+                <div style={{ textAlign: 'center', marginTop: 14, fontSize: 13, color: '#64748B' }}>
                   Already registered?{' '}
                   <button
                     type="button"
