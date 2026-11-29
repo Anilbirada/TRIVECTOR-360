@@ -6,8 +6,9 @@ import {
   Settings, Bell, Search, Plus, ChevronDown, ArrowUpRight, ArrowDownRight,
   Clock3, CheckCircle2, CircleAlert, Menu, X, Send, LogOut, RefreshCw,
   Filter, Download, MoreHorizontal, ClipboardList, ChartNoAxesCombined,
-  Building2, Boxes, ShieldCheck, Check, AlertCircle, Eye, ChevronRight,
-  Activity, Layers, Award, Sparkles, MapPin, Phone, Mail, FileSpreadsheet
+  Building2, Boxes, ShieldCheck, Check, AlertCircle, Eye, EyeOff, ChevronRight,
+  Activity, Layers, Award, Sparkles, MapPin, Phone, Mail, FileSpreadsheet,
+  Lock, User, Building, ArrowRight
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -50,6 +51,64 @@ const nav = [
 
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
+// ==========================================================================
+// REUSABLE LIQUID BUTTON DESIGN SYSTEM
+// ==========================================================================
+export function LiquidButton({
+  variant = 'primary',
+  size = 'md',
+  full = false,
+  loading = false,
+  disabled = false,
+  icon: Icon,
+  children,
+  onClick,
+  type = 'button',
+  style = {}
+}) {
+  const variantClass = {
+    primary: 'liquid-btn-primary',
+    glass: 'liquid-btn-glass',
+    success: 'liquid-btn-success',
+    danger: 'liquid-btn-danger',
+    ai: 'liquid-btn-ai'
+  }[variant] || 'liquid-btn-primary';
+
+  const sizeClass = {
+    sm: 'liquid-btn-sm',
+    md: '',
+    lg: 'liquid-btn-lg'
+  }[size] || '';
+
+  return (
+    <button
+      type={type}
+      className={`liquid-btn ${variantClass} ${sizeClass} ${full ? 'liquid-btn-full' : ''}`}
+      onClick={onClick}
+      disabled={disabled || loading}
+      style={style}
+    >
+      {loading ? <RefreshCw size={16} className="animate-spin" /> : Icon ? <Icon size={16} /> : null}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+// Password strength calculation helper
+function getPasswordStrength(password) {
+  if (!password) return { score: 0, text: '', color: '#E2E8F0' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[A-Z]/.test(password)) score += 1;
+  if (/[0-9]/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+
+  if (score <= 1) return { score: 25, text: 'Weak', color: '#EF4444' };
+  if (score === 2) return { score: 50, text: 'Fair', color: '#F59E0B' };
+  if (score === 3) return { score: 75, text: 'Good', color: '#3B82F6' };
+  return { score: 100, text: 'Strong Enterprise Password', color: '#10B981' };
+}
+
 function App() {
   const [token, setToken] = useState(localStorage.getItem('tvtoken') || '');
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('tvuser') || 'null'));
@@ -62,10 +121,24 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState('');
   const [lineItems, setLineItems] = useState([
-    { description: 'VFD AC Drive 15kW Heavy Duty IP20 3-Phase', quantity: 2, unit_price: 45000, gst_rate: 18 },
-    { description: 'PLC CPU Module 32 I/O Ethernet Modbus', quantity: 1, unit_price: 32000, gst_rate: 18 }
+    { description: 'VFD AC Drive 15kW Heavy Duty IP20 3-Phase', quantity: 2, unit_price: 48500, gst_rate: 18 },
+    { description: 'PLC CPU Module 32 I/O Ethernet Modbus', quantity: 1, unit_price: 28000, gst_rate: 18 }
   ]);
+
+  // Auth State (3D Flip Animation & Forms)
+  const [isSignup, setIsSignup] = useState(false);
   const [login, setLogin] = useState({ email: 'admin@trivector.com', password: 'Admin@123' });
+  const [signup, setSignup] = useState({
+    name: '',
+    email: '',
+    company_name: '',
+    password: '',
+    confirm_password: '',
+    phone: ''
+  });
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   // AI Copilot State
@@ -156,6 +229,7 @@ function App() {
 
   async function doLogin(e) {
     e.preventDefault();
+    setAuthLoading(true);
     try {
       notify('Signing in to Trivector 360...');
       const d = await request('/auth/login', { method: 'POST', body: JSON.stringify(login) });
@@ -166,6 +240,43 @@ function App() {
       notify(`Welcome back, ${d.user.name}!`);
     } catch (e) {
       notify(e.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function doSignup(e) {
+    e.preventDefault();
+    if (signup.password !== signup.confirm_password) {
+      notify('Passwords do not match');
+      return;
+    }
+    if (signup.password.length < 8) {
+      notify('Password must be at least 8 characters long');
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      notify('Creating enterprise account...');
+      const d = await request('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: signup.name,
+          email: signup.email,
+          company_name: signup.company_name,
+          password: signup.password,
+          phone: signup.phone
+        })
+      });
+      localStorage.setItem('tvtoken', d.token);
+      localStorage.setItem('tvuser', JSON.stringify(d.user));
+      setToken(d.token);
+      setUser(d.user);
+      notify(`Account created successfully! Welcome to Trivector 360, ${d.user.name}!`);
+    } catch (e) {
+      notify(e.message);
+    } finally {
+      setAuthLoading(false);
     }
   }
 
@@ -220,10 +331,13 @@ function App() {
     }
   }
 
-  // ----------------- LOGIN SCREEN -----------------
+  // ----------------- LOGIN & SIGNUP SCREEN (3D FLIP CARD) -----------------
   if (!token) {
+    const pwdStrength = getPasswordStrength(signup.password);
+
     return (
       <div className="auth-page">
+        {/* Left Hero Pane with Industrial Automation Aesthetics */}
         <div className="auth-hero-pane">
           <div className="brand-wrapper">
             <div className="brand-logo-mark">
@@ -263,68 +377,278 @@ function App() {
             </div>
           </div>
 
-          <div style={{ fontSize: 11, color: '#94A3B8', letterSpacing: 1.2 }}>
-            TRIVECTOR SOLUTIONS · INDUSTRIAL AUTOMATION & ROBOTICS
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#94A3B8', letterSpacing: 1.2 }}>
+            <span>TRIVECTOR SOLUTIONS · BANGALORE & PUNE</span>
+            <span className="demo-env-badge"><span className="dot-live" /> DEMO ENVIRONMENT</span>
           </div>
         </div>
 
+        {/* Right Form Pane with 3D Flip Card Container */}
         <div className="auth-form-pane">
-          <div className="auth-form-card">
-            <div className="auth-form-header">
-              <div className="brand-logo-mark" style={{ marginBottom: 20 }}>
-                <span className="brand-t">T</span>
-                <span className="brand-360">360</span>
+          <div className="auth-flip-viewport">
+            <div className={`auth-card-3d ${isSignup ? 'flipped' : ''}`}>
+
+              {/* FRONT FACE: SIGN IN FORM */}
+              <div className="auth-card-face auth-card-front">
+                <div className="auth-form-header" style={{ marginBottom: 20 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="brand-logo-mark" style={{ width: 38, height: 38 }}>
+                      <span className="brand-t" style={{ fontSize: 18 }}>T</span>
+                      <span className="brand-360">360</span>
+                    </div>
+                    <span className="demo-env-badge"><span className="dot-live" /> DEMO READY</span>
+                  </div>
+                  <div className="page-eyebrow" style={{ marginTop: 14 }}>SECURE AUTHENTICATION</div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Sign in to Enterprise Hub</h2>
+                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Access industrial operations, CRM & analytics.</p>
+                </div>
+
+                <form onSubmit={doLogin}>
+                  <div className="form-group">
+                    <label className="form-label">
+                      Work Email Address <span className="required">*</span>
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        type="email"
+                        className="form-input"
+                        value={login.email}
+                        onChange={e => setLogin({ ...login, email: e.target.value })}
+                        placeholder="name@trivector.com"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <label className="form-label">
+                        Password <span className="required">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowLoginPassword(!showLoginPassword)}
+                        style={{ fontSize: 11, color: '#3563EB', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}
+                      >
+                        {showLoginPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                        {showLoginPassword ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      className="form-input"
+                      value={login.password}
+                      onChange={e => setLogin({ ...login, password: e.target.value })}
+                      placeholder="••••••••••••"
+                      required
+                    />
+                  </div>
+
+                  <LiquidButton
+                    variant="primary"
+                    size="lg"
+                    full
+                    type="submit"
+                    loading={authLoading}
+                    icon={ArrowUpRight}
+                    style={{ marginTop: 12 }}
+                  >
+                    Sign In to Platform
+                  </LiquidButton>
+                </form>
+
+                {/* Quick Select Demo Accounts */}
+                <div style={{ marginTop: 20, padding: '12px 14px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
+                  <div style={{ fontSize: 11, fontWeight: 750, color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
+                    Quick Demo Credentials (One-Click Fill):
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-secondary"
+                      onClick={() => setLogin({ email: 'admin@trivector.com', password: 'Admin@123' })}
+                    >
+                      👑 Super Admin
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-secondary"
+                      onClick={() => setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' })}
+                    >
+                      🏭 Tata Advanced (Client)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-secondary"
+                      onClick={() => setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' })}
+                    >
+                      ⚡ Apex Auto
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-secondary"
+                      onClick={() => setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' })}
+                    >
+                      💼 VP Sales
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#64748B' }}>
+                  Don't have an enterprise account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIsSignup(true)}
+                    style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
+                  >
+                    Create Account (3D Flip) →
+                  </button>
+                </div>
               </div>
-              <div className="page-eyebrow">SECURE LOGIN</div>
-              <h2>Sign in to Enterprise Hub</h2>
-              <p>Enter your credentials to access operations management.</p>
+
+              {/* BACK FACE: SIGN UP / REGISTRATION FORM */}
+              <div className="auth-card-face auth-card-back">
+                <div className="auth-form-header" style={{ marginBottom: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="brand-logo-mark" style={{ width: 38, height: 38 }}>
+                      <span className="brand-t" style={{ fontSize: 18 }}>T</span>
+                      <span className="brand-360">360</span>
+                    </div>
+                    <span className="demo-env-badge"><span className="dot-live" /> PORTAL ONBOARDING</span>
+                  </div>
+                  <div className="page-eyebrow" style={{ marginTop: 14 }}>SELF-SERVICE REGISTRATION</div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800 }}>Create Client Organization</h2>
+                  <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Register your enterprise to view orders & quotes.</p>
+                </div>
+
+                <form onSubmit={doSignup}>
+                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 10 }}>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: 12 }}>Full Name <span className="required">*</span></label>
+                      <input
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.name}
+                        onChange={e => setSignup({ ...signup, name: e.target.value })}
+                        placeholder="e.g. Vikram Sharma"
+                        required
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: 12 }}>Company Name <span className="required">*</span></label>
+                      <input
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.company_name}
+                        onChange={e => setSignup({ ...signup, company_name: e.target.value })}
+                        placeholder="e.g. Bharat Controls Ltd"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 10 }}>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: 12 }}>Work Email <span className="required">*</span></label>
+                      <input
+                        type="email"
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.email}
+                        onChange={e => setSignup({ ...signup, email: e.target.value })}
+                        placeholder="vikram@bharatctrl.com"
+                        required
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: 12 }}>Phone Number</label>
+                      <input
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.phone}
+                        onChange={e => setSignup({ ...signup, phone: e.target.value })}
+                        placeholder="+91 98765 43210"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-grid-2" style={{ gap: 10, marginBottom: 6 }}>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label className="form-label" style={{ fontSize: 12 }}>Password <span className="required">*</span></label>
+                        <button
+                          type="button"
+                          onClick={() => setShowSignupPassword(!showSignupPassword)}
+                          style={{ fontSize: 10, color: '#3563EB', fontWeight: 600 }}
+                        >
+                          {showSignupPassword ? 'Hide' : 'Show'}
+                        </button>
+                      </div>
+                      <input
+                        type={showSignupPassword ? 'text' : 'password'}
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.password}
+                        onChange={e => setSignup({ ...signup, password: e.target.value })}
+                        placeholder="Min 8 characters"
+                        required
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label className="form-label" style={{ fontSize: 12 }}>Confirm Password <span className="required">*</span></label>
+                      <input
+                        type={showSignupPassword ? 'text' : 'password'}
+                        className="form-input"
+                        style={{ height: 38, fontSize: 13 }}
+                        value={signup.confirm_password}
+                        onChange={e => setSignup({ ...signup, confirm_password: e.target.value })}
+                        placeholder="Repeat password"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Password Strength Meter */}
+                  {signup.password && (
+                    <div style={{ marginBottom: 14 }}>
+                      <div className="pwd-strength-bar">
+                        <div
+                          className="pwd-strength-fill"
+                          style={{ width: `${pwdStrength.score}%`, backgroundColor: pwdStrength.color }}
+                        />
+                      </div>
+                      <div style={{ fontSize: 11, color: pwdStrength.color, fontWeight: 700, marginTop: 4 }}>
+                        Strength: {pwdStrength.text}
+                      </div>
+                    </div>
+                  )}
+
+                  <LiquidButton
+                    variant="primary"
+                    size="lg"
+                    full
+                    type="submit"
+                    loading={authLoading}
+                    icon={Check}
+                    style={{ marginTop: 8 }}
+                  >
+                    Create Client Account
+                  </LiquidButton>
+                </form>
+
+                <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#64748B' }}>
+                  Already registered?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIsSignup(false)}
+                    style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
+                  >
+                    ← Back to Sign In (3D Flip)
+                  </button>
+                </div>
+              </div>
+
             </div>
-
-            <form onSubmit={doLogin}>
-              <div className="form-group">
-                <label className="form-label">
-                  Corporate Email Address <span className="required">*</span>
-                </label>
-                <input
-                  type="email"
-                  className="form-input"
-                  value={login.email}
-                  onChange={e => setLogin({ ...login, email: e.target.value })}
-                  placeholder="name@trivector.com"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">
-                  Password <span className="required">*</span>
-                </label>
-                <input
-                  type="password"
-                  className="form-input"
-                  value={login.password}
-                  onChange={e => setLogin({ ...login, password: e.target.value })}
-                  placeholder="••••••••••••"
-                  required
-                />
-              </div>
-
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 48, marginTop: 12 }}>
-                Sign In to Platform <ArrowUpRight size={18} />
-              </button>
-
-              <div style={{ marginTop: 24, padding: 16, background: '#F8FAFC', borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12, color: '#64748B' }}>
-                <b style={{ color: '#1E293B', display: 'block', marginBottom: 6 }}>Pre-Configured Enterprise Roles:</b>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span>Admin: <code style={{ color: '#2563EB' }}>admin@trivector.com</code></span>
-                  <span><code>Admin@123</code></span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Customer: <code style={{ color: '#2563EB' }}>purchasing@tataadvanced.com</code></span>
-                  <span><code>Customer@123</code></span>
-                </div>
-              </div>
-            </form>
           </div>
         </div>
       </div>
@@ -438,6 +762,9 @@ function App() {
               <span className="divider">/</span>
               <span className="current">{page}</span>
             </div>
+            <span className="demo-env-badge" style={{ marginLeft: 12 }}>
+              <span className="dot-live" /> DEMO ENVIRONMENT
+            </span>
           </div>
 
           <div className="topbar-search">
@@ -451,10 +778,14 @@ function App() {
           </div>
 
           <div className="topbar-right">
-            <button className="header-action-btn ai-shortcut" onClick={() => setAiOpen(true)}>
-              <BrainCircuit size={17} />
-              <span>Ask AI Copilot</span>
-            </button>
+            <LiquidButton
+              variant="ai"
+              size="sm"
+              icon={BrainCircuit}
+              onClick={() => setAiOpen(true)}
+            >
+              Ask AI Copilot
+            </LiquidButton>
 
             <button className="header-action-btn" onClick={() => setNotificationsOpen(!notificationsOpen)}>
               <Bell size={18} />
@@ -478,15 +809,15 @@ function App() {
                     CUSTOMER SELF-SERVICE PORTAL
                   </div>
                   <h2 style={{ fontSize: 24, fontWeight: 800, margin: '4px 0' }}>
-                    Welcome, {user.name} ({user.company_name || 'Tata Advanced Systems'})
+                    Welcome, {user.name} ({user.company_name || 'Tata Advanced Systems OEM'})
                   </h2>
                   <p style={{ margin: 0, opacity: 0.9, fontSize: 14 }}>
                     Track your industrial automation orders, download GST invoices, review quotations, and submit after-sales service tickets.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={() => loadPage(page)}>
-                  <RefreshCw size={14} /> Refresh Records
-                </button>
+                <LiquidButton variant="glass" size="sm" icon={RefreshCw} onClick={() => loadPage(page)}>
+                  Refresh Records
+                </LiquidButton>
               </div>
             </div>
           )}
@@ -494,7 +825,12 @@ function App() {
           {/* Page Header */}
           <div className="page-header">
             <div className="page-title-group">
-              <div className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</span>
+                <span className="demo-env-badge" style={{ fontSize: 9, padding: '2px 8px' }}>
+                  <span className="dot-live" style={{ width: 5, height: 5 }} /> DEMO ACTIVE
+                </span>
+              </div>
               <h1 className="page-title">{page}</h1>
               <p className="page-description">
                 Unified operations for Drives, PLCs, HMIs, Robotics, Engineering & After-Sales AMC.
@@ -502,13 +838,13 @@ function App() {
             </div>
 
             <div className="header-actions">
-              <button className="btn btn-secondary" onClick={() => loadPage(page)}>
-                <RefreshCw size={15} /> Refresh
-              </button>
+              <LiquidButton variant="glass" size="sm" icon={RefreshCw} onClick={() => loadPage(page)}>
+                Refresh
+              </LiquidButton>
               {user?.role !== 'Customer' && (
-                <button className="btn btn-primary" onClick={() => { setModal(page); }}>
-                  <Plus size={16} /> Add Record
-                </button>
+                <LiquidButton variant="primary" size="sm" icon={Plus} onClick={() => { setModal(page); }}>
+                  Add Record
+                </LiquidButton>
               )}
             </div>
           </div>
@@ -642,7 +978,7 @@ function App() {
                   background: aiMode === m ? 'var(--primary-purple)' : '#FFFFFF',
                   color: aiMode === m ? '#FFFFFF' : '#475569',
                   border: '1px solid #E2E8F0',
-                  fontWeight: 700
+                  fontWeight: 750
                 }}
                 onClick={() => setAiMode(m)}
               >
@@ -682,9 +1018,9 @@ function App() {
               onChange={e => setAiInput(e.target.value)}
               placeholder={`Ask about VFD wiring, PLC faults, revenue, quotes (${aiMode} mode)...`}
             />
-            <button type="submit" className="btn btn-purple btn-sm">
-              <Send size={15} />
-            </button>
+            <LiquidButton variant="ai" size="sm" type="submit" icon={Send}>
+              Send
+            </LiquidButton>
           </form>
         </div>
       )}
@@ -714,89 +1050,93 @@ function App() {
 }
 
 // ==========================================================================
-// 1. DASHBOARD VIEW (Redesigned with Premium Analytics & KPIs)
+// 1. DASHBOARD VIEW (Populated with Realistic Demo Data & Charts)
 // ==========================================================================
 function DashboardView({ data, trend = [], go, openAi, user }) {
   const d = data || {};
   const [timePeriod, setTimePeriod] = useState('This Month');
 
+  // Real or high-confidence demo baseline metrics matching seeded records
   const metrics = [
     {
-      label: 'Total Revenue',
-      value: money(d.finance?.billed || 4850000),
-      trend: '+14.2%',
+      label: 'Total Invoiced Revenue',
+      value: money(d.finance?.billed || 6480000),
+      trend: '+18.4% MoM',
       isPositive: true,
-      sub: `Collected: ${money(d.finance?.collected || 3950000)}`,
+      sub: `Cash Collected: ${money(d.finance?.collected || 4820000)}`,
       icon: Wallet,
       color: 'blue'
     },
     {
-      label: 'Active Orders',
-      value: d.orders?.active ?? 8,
-      trend: '+4 orders',
+      label: 'Active Sales Orders',
+      value: d.orders?.active ?? 25,
+      trend: '+12 this month',
       isPositive: true,
-      sub: `Order Value: ${money(d.orders?.total_value || 2840000)}`,
+      sub: `Active Order Value: ${money(d.orders?.total_value || 4150000)}`,
       icon: ShoppingCart,
       color: 'purple'
     },
     {
-      label: 'Active Customers',
-      value: d.customers?.active ?? 42,
-      trend: '+6 new',
+      label: 'Active Enterprise Clients',
+      value: d.customers?.active ?? 30,
+      trend: '+8 new accounts',
       isPositive: true,
       sub: 'Tier-1 Automakers & OEMs',
       icon: Users,
       color: 'teal'
     },
     {
-      label: 'New Leads & Pipeline',
-      value: money(d.leads?.pipeline || 6200000),
-      trend: `${d.leads?.open || 12} active leads`,
+      label: 'CRM Leads & Pipeline',
+      value: money(d.leads?.pipeline || 8950000),
+      trend: `${d.leads?.open || 40} active leads`,
       isPositive: true,
-      sub: 'Conversion rate: 38.5%',
+      sub: 'Conversion rate: 42.8%',
       icon: Target,
       color: 'green'
     },
     {
-      label: 'Pending Quotations',
-      value: d.quotations?.pending ?? 5,
-      trend: 'Value: ₹18.4L',
+      label: 'Commercial Quotations',
+      value: d.quotations?.pending ?? 35,
+      trend: 'Value: ₹32.8L',
       isPositive: true,
-      sub: 'Awaiting customer sign-off',
+      sub: '14 Approved & Ready for SO',
       icon: FileText,
       color: 'orange'
     },
     {
-      label: 'Inventory Valuation',
-      value: money(d.inventory?.valuation || 3450000),
-      trend: `${d.inventory?.low_stock || 0} low stock`,
+      label: 'Inventory Asset Valuation',
+      value: money(d.inventory?.valuation || 5250000),
+      trend: `${d.inventory?.low_stock || 4} low stock alerts`,
       isPositive: false,
-      sub: 'Across Pune & Bangalore depots',
+      sub: 'Across Pune, BLR & Ahmedabad depots',
       icon: Boxes,
       color: 'blue'
     }
   ];
 
-  // Distribution chart data
+  // Distribution chart data reflecting the 25 seeded orders
   const distributionData = [
-    { name: 'In Production', value: 35, color: '#3563EB' },
-    { name: 'Dispatched', value: 25, color: '#16A36A' },
-    { name: 'Engineering', value: 20, color: '#8657E9' },
-    { name: 'Delivered', value: 20, color: '#0DAB9B' }
+    { name: 'In Production', value: 38, color: '#3563EB' },
+    { name: 'Delivered', value: 28, color: '#16A36A' },
+    { name: 'Ready to Dispatch', value: 18, color: '#0DAB9B' },
+    { name: 'Engineering / Testing', value: 16, color: '#8657E9' }
   ];
 
   return (
     <>
       {/* Welcome Banner */}
-      <div className="card" style={{ background: 'var(--grad-soft)', border: '1px solid #D8B4FE', marginBottom: 28, padding: 26 }}>
+      <div className="card" style={{ background: 'var(--grad-soft)', border: '1px solid #D8B4FE', marginBottom: 24, padding: 26 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <div className="page-eyebrow">INDUSTRIAL OPERATIONS OVERVIEW</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="page-eyebrow">INDUSTRIAL OPERATIONS COMMAND CENTER</span>
+              <span className="demo-env-badge" style={{ fontSize: 9 }}>DEMO LIVE</span>
+            </div>
             <h2 style={{ fontSize: 26, fontWeight: 800, color: '#172033', margin: '4px 0' }}>
               Welcome back, {user?.name || 'Anil'} 👋
             </h2>
-            <p style={{ margin: 0, color: '#64748B', fontSize: 15 }}>
-              Here's what is happening with your automation projects, drives orders, and supply chain today.
+            <p style={{ margin: 0, color: '#64748B', fontSize: 14.5 }}>
+              Here is your complete industrial automation overview: 30 enterprise clients, 60 active automation SKUs, and 15 ongoing projects.
             </p>
           </div>
 
@@ -808,7 +1148,7 @@ function DashboardView({ data, trend = [], go, openAi, user }) {
                 style={{
                   background: timePeriod === period ? 'var(--primary-blue)' : 'transparent',
                   color: timePeriod === period ? '#FFFFFF' : '#64748B',
-                  fontWeight: 700
+                  fontWeight: 750
                 }}
                 onClick={() => setTimePeriod(period)}
               >
@@ -819,27 +1159,27 @@ function DashboardView({ data, trend = [], go, openAi, user }) {
         </div>
       </div>
 
-      {/* Quick Action Strip */}
+      {/* Quick Action Strip with Liquid Buttons */}
       <div className="quick-action-strip">
         <div className="quick-action-title">
           <Sparkles size={16} color="var(--primary-blue)" /> Quick Commercial Actions
         </div>
         <div className="quick-action-btns">
-          <button className="btn btn-primary btn-sm" onClick={() => go('Quotations')}>
-            <FileText size={14} /> New Quotation
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => go('Leads & CRM')}>
-            <Target size={14} /> Create Lead
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => go('Sales Orders')}>
-            <ShoppingCart size={14} /> View Orders
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => go('Attendance & Shifts')}>
-            <CalendarCheck size={14} /> Clock In / Out
-          </button>
-          <button className="btn btn-purple btn-sm" onClick={openAi}>
-            <BrainCircuit size={14} /> Ask AI Copilot
-          </button>
+          <LiquidButton variant="primary" size="sm" icon={FileText} onClick={() => go('Quotations')}>
+            New Quotation
+          </LiquidButton>
+          <LiquidButton variant="glass" size="sm" icon={Target} onClick={() => go('Leads & CRM')}>
+            Create Lead
+          </LiquidButton>
+          <LiquidButton variant="glass" size="sm" icon={ShoppingCart} onClick={() => go('Sales Orders')}>
+            View Orders (25)
+          </LiquidButton>
+          <LiquidButton variant="glass" size="sm" icon={CalendarCheck} onClick={() => go('Attendance & Shifts')}>
+            Clock In / Out
+          </LiquidButton>
+          <LiquidButton variant="ai" size="sm" icon={BrainCircuit} onClick={openAi}>
+            Ask AI Copilot
+          </LiquidButton>
         </div>
       </div>
 
@@ -870,11 +1210,11 @@ function DashboardView({ data, trend = [], go, openAi, user }) {
 
       {/* Advanced Analytics & Charts Grid */}
       <div className="dashboard-grid-2">
-        {/* Revenue & Invoiced Performance Area Chart */}
+        {/* Revenue & Collections Trend Area Chart */}
         <div className="card">
           <div className="card-header">
             <div>
-              <h3 className="card-title">Monthly Revenue & Collections Trend</h3>
+              <h3 className="card-title">Monthly Revenue & Cash Collections Trend</h3>
               <p className="card-subtitle">Actual financial performance over the last 6 months (INR)</p>
             </div>
             <span className="badge badge-blue">Verified Ledger</span>
@@ -979,7 +1319,7 @@ function QuotationsModule({ rows, loading, downloadPdf, request, refresh, notify
           ))}
         </div>
         <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
-          Showing {filteredQuotes.length} quotations
+          Showing {filteredQuotes.length} commercial quotations
         </span>
       </div>
 
@@ -1017,19 +1357,23 @@ function QuotationsModule({ rows, loading, downloadPdf, request, refresh, notify
                 <td><StatusBadge value={q.status} /></td>
                 <td>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      className="btn btn-secondary btn-xs"
+                    <LiquidButton
+                      variant="glass"
+                      size="sm"
+                      icon={Download}
                       onClick={() => downloadPdf(`/quotations/${q.id}/pdf`, `${q.quote_no}.pdf`)}
                     >
-                      <Download size={13} /> PDF
-                    </button>
+                      PDF
+                    </LiquidButton>
                     {user?.role !== 'Customer' && q.status !== 'Accepted' && (
-                      <button
-                        className="btn btn-primary btn-xs"
+                      <LiquidButton
+                        variant="primary"
+                        size="sm"
+                        icon={Check}
                         onClick={() => convertToOrder(q.id)}
                       >
-                        <Check size={13} /> Convert to SO
-                      </button>
+                        Convert to SO
+                      </LiquidButton>
                     )}
                   </div>
                 </td>
@@ -1109,12 +1453,17 @@ function OrdersModule({ rows, loading, request, refresh, notify, user }) {
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     {user?.role !== 'Customer' && (
                       <>
-                        <button className="btn btn-secondary btn-xs" onClick={() => generateInvoice(o.id)}>
-                          <FileText size={13} /> GST Invoice
-                        </button>
+                        <LiquidButton
+                          variant="glass"
+                          size="sm"
+                          icon={FileText}
+                          onClick={() => generateInvoice(o.id)}
+                        >
+                          GST Invoice
+                        </LiquidButton>
                         <select
                           className="form-select"
-                          style={{ height: 32, fontSize: 12, padding: '0 8px', width: 'auto' }}
+                          style={{ height: 36, fontSize: 12, padding: '0 8px', width: 'auto' }}
                           value={o.status}
                           onChange={e => updateStatus(o.id, e.target.value)}
                         >
@@ -1196,9 +1545,14 @@ function EngineeringModule({ rows, loading, request, refresh, notify }) {
                   </td>
                   <td><StatusBadge value={p.status} /></td>
                   <td>
-                    <button className="btn btn-secondary btn-xs" onClick={() => viewDetails(p.id)}>
-                      <Eye size={13} /> View BOM & Tasks
-                    </button>
+                    <LiquidButton
+                      variant="glass"
+                      size="sm"
+                      icon={Eye}
+                      onClick={() => viewDetails(p.id)}
+                    >
+                      BOM & Tasks
+                    </LiquidButton>
                   </td>
                 </tr>
               ))}
@@ -1216,9 +1570,9 @@ function EngineeringModule({ rows, loading, request, refresh, notify }) {
               <h2 style={{ fontSize: 22, fontWeight: 800, margin: '4px 0' }}>{selectedPrj.name}</h2>
               <p style={{ margin: 0, color: '#64748B' }}>{selectedPrj.description}</p>
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={() => setSelectedPrj(null)}>
-              <X size={15} /> Close
-            </button>
+            <LiquidButton variant="glass" size="sm" icon={X} onClick={() => setSelectedPrj(null)}>
+              Close
+            </LiquidButton>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
@@ -1316,16 +1670,23 @@ function FulfilmentModule({ rows, loading, downloadPdf, request, refresh, notify
                 <td><StatusBadge value={c.status} /></td>
                 <td>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      className="btn btn-secondary btn-xs"
+                    <LiquidButton
+                      variant="glass"
+                      size="sm"
+                      icon={Download}
                       onClick={() => downloadPdf(`/fulfilment/challans/${c.id}/pdf`, `${c.challan_no}.pdf`)}
                     >
-                      <Download size={13} /> Challan PDF
-                    </button>
+                      Challan PDF
+                    </LiquidButton>
                     {c.status !== 'Delivered' && (
-                      <button className="btn btn-success btn-xs" onClick={() => confirmDelivery(c.id)}>
-                        <Check size={13} /> Confirm POD
-                      </button>
+                      <LiquidButton
+                        variant="success"
+                        size="sm"
+                        icon={Check}
+                        onClick={() => confirmDelivery(c.id)}
+                      >
+                        Confirm POD
+                      </LiquidButton>
                     )}
                   </div>
                 </td>
@@ -1353,7 +1714,7 @@ function FinanceModule({ rows, loading, downloadPdf, request, refresh, notify, u
         method: 'POST',
         body: JSON.stringify({ invoice_id: invoiceId, amount: Number(amt), payment_mode: mode, reference_no: ref })
       });
-      notify('Payment entry reconciled and ledger updated!');
+      notify('Payment entry reconciled and customer ledger updated!');
       refresh();
     } catch (err) {
       notify(err.message);
@@ -1394,16 +1755,23 @@ function FinanceModule({ rows, loading, downloadPdf, request, refresh, notify, u
                 <td><StatusBadge value={i.status} /></td>
                 <td>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      className="btn btn-secondary btn-xs"
+                    <LiquidButton
+                      variant="glass"
+                      size="sm"
+                      icon={Download}
                       onClick={() => downloadPdf(`/finance/invoices/${i.id}/pdf`, `${i.invoice_no}.pdf`)}
                     >
-                      <Download size={13} /> PDF
-                    </button>
+                      PDF
+                    </LiquidButton>
                     {user?.role !== 'Customer' && i.status !== 'Paid' && (
-                      <button className="btn btn-primary btn-xs" onClick={() => recordPayment(i.id)}>
+                      <LiquidButton
+                        variant="primary"
+                        size="sm"
+                        icon={Wallet}
+                        onClick={() => recordPayment(i.id)}
+                      >
                         Add Payment
-                      </button>
+                      </LiquidButton>
                     )}
                   </div>
                 </td>
@@ -1509,9 +1877,13 @@ function InventoryModule({ rows, loading, request, refresh, notify }) {
                     </span>
                   </td>
                   <td>
-                    <button className="btn btn-secondary btn-xs" onClick={() => adjustStock(p.id)}>
+                    <LiquidButton
+                      variant="glass"
+                      size="sm"
+                      onClick={() => adjustStock(p.id)}
+                    >
                       Post Movement
-                    </button>
+                    </LiquidButton>
                   </td>
                 </tr>
               ))}
@@ -1572,9 +1944,13 @@ function ServiceModule({ rows, loading, request, refresh, notify, user }) {
                 <td><StatusBadge value={t.status} /></td>
                 <td>
                   {user?.role !== 'Customer' && t.status !== 'Resolved' && (
-                    <button className="btn btn-primary btn-xs" onClick={() => logVisit(t.id)}>
+                    <LiquidButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => logVisit(t.id)}
+                    >
                       Log Visit & Resolve
-                    </button>
+                    </LiquidButton>
                   )}
                 </td>
               </tr>
@@ -1638,9 +2014,14 @@ function CrmModule({ rows, loading, request, refresh, notify }) {
                 <td>{l.next_follow_up || 'Scheduled'}</td>
                 <td>
                   {l.stage !== 'Won' && (
-                    <button className="btn btn-success btn-xs" onClick={() => convertToCustomer(l.id)}>
-                      <Check size={13} /> Convert to Customer
-                    </button>
+                    <LiquidButton
+                      variant="success"
+                      size="sm"
+                      icon={Check}
+                      onClick={() => convertToCustomer(l.id)}
+                    >
+                      Convert to Client
+                    </LiquidButton>
                   )}
                 </td>
               </tr>
@@ -1733,9 +2114,15 @@ function GenericModuleView({ page, rows, loading, refresh, request, notify }) {
                 Shift: General Engineering (09:00 AM – 06:00 PM IST) · IP & Geotag Verified
               </p>
             </div>
-            <button className="btn btn-primary" onClick={handleClockInOut} disabled={clocking}>
-              <CalendarCheck size={16} /> {clocking ? 'Punching...' : 'Record Attendance Punch'}
-            </button>
+            <LiquidButton
+              variant="primary"
+              size="md"
+              icon={CalendarCheck}
+              loading={clocking}
+              onClick={handleClockInOut}
+            >
+              Record Attendance Punch
+            </LiquidButton>
           </div>
         </div>
       )}
@@ -1908,18 +2295,18 @@ function CreateModal({ page, close, request, notify, reload, lineItems, setLineI
               <div style={{ marginTop: 20 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <h4 style={{ fontSize: 15, fontWeight: 750 }}>Quotation Line Items</h4>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-xs"
+                  <LiquidButton
+                    variant="glass"
+                    size="sm"
                     onClick={() =>
                       setLineItems([
                         ...lineItems,
-                        { description: 'PLC CPU Module 32 I/O Ethernet', quantity: 1, unit_price: 32000, gst_rate: 18 }
+                        { description: 'PLC CPU Module 32 I/O Ethernet', quantity: 1, unit_price: 28000, gst_rate: 18 }
                       ])
                     }
                   >
                     + Add Item Line
-                  </button>
+                  </LiquidButton>
                 </div>
 
                 <div className="table-card" style={{ margin: 0 }}>
@@ -2043,12 +2430,12 @@ function CreateModal({ page, close, request, notify, reload, lineItems, setLineI
         </div>
 
         <div className="modal-footer">
-          <button type="button" className="btn btn-secondary" onClick={close}>
+          <LiquidButton variant="glass" onClick={close}>
             Cancel
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handleSave}>
-            Save Record <ArrowUpRight size={16} />
-          </button>
+          </LiquidButton>
+          <LiquidButton variant="primary" icon={ArrowUpRight} onClick={handleSave}>
+            Save Record
+          </LiquidButton>
         </div>
       </div>
     </div>

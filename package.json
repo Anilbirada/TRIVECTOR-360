@@ -10,7 +10,8 @@
     "init:db": "npm run init:db --prefix server",
     "test": "npm test --prefix server",
     "db:up": "docker compose up -d db",
-    "db:seed": "npm run seed --prefix server"
+    "db:seed": "npm run seed --prefix server",
+    "seed:demo": "npm run seed:demo --prefix server"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

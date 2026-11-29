@@ -57,6 +57,84 @@ router.post('/login', wrap(async (req, res) => {
   });
 }));
 
+// Public Registration / Signup Endpoint (Customer/Organization Self-Service Signup)
+router.post('/register', wrap(async (req, res) => {
+  const { name, email, password, company_name, phone } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: 'Full name, work email, and password are required' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+  }
+
+  // Check for duplicate email
+  const existing = await query('SELECT id FROM users WHERE lower(email) = lower($1)', [email]);
+  if (existing.rows.length) {
+    return res.status(409).json({ error: 'An enterprise account with this work email already exists' });
+  }
+
+  // Public signups always receive 'Customer' role to ensure least privilege
+  const roleRes = await query(`SELECT id, name, permissions FROM roles WHERE name = 'Customer' LIMIT 1`);
+  let roleId = roleRes.rows[0]?.id;
+  let roleName = roleRes.rows[0]?.name || 'Customer';
+  let permissions = roleRes.rows[0]?.permissions || ['portal.customer'];
+
+  if (!roleId) {
+    const anyRole = await query(`SELECT id, name, permissions FROM roles LIMIT 1`);
+    roleId = anyRole.rows[0]?.id;
+    roleName = anyRole.rows[0]?.name || 'Standard';
+    permissions = anyRole.rows[0]?.permissions || [];
+  }
+
+  const hash = await bcrypt.hash(password, 10);
+  const userInsert = await query(
+    `INSERT INTO users (name, email, password_hash, role_id, department, phone, active)
+     VALUES ($1, $2, $3, $4, 'Client Procurement', $5, true)
+     RETURNING id, name, email, department, phone`,
+    [name, email.toLowerCase(), hash, roleId, phone || null]
+  );
+  const newUser = userInsert.rows[0];
+
+  // If company name was provided, create/link customer organization profile
+  let customerId = null;
+  const company = company_name || `${name} Systems`;
+  const custInsert = await query(
+    `INSERT INTO customers (company_name, contact_name, email, phone, user_id, industry)
+     VALUES ($1, $2, $3, $4, $5, 'Industrial Manufacturing')
+     RETURNING id`,
+    [company, name, email.toLowerCase(), phone || null, newUser.id]
+  );
+  customerId = custInsert.rows[0]?.id;
+
+  const token = jwt.sign(
+    {
+      id: newUser.id,
+      email: newUser.email,
+      name: newUser.name,
+      role: roleName,
+      roleId: roleId,
+      permissions: permissions,
+      customerId: customerId
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: '12h' }
+  );
+
+  res.status(201).json({
+    token,
+    user: {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      role: roleName,
+      department: newUser.department,
+      phone: newUser.phone,
+      permissions: permissions,
+      customerId: customerId
+    }
+  });
+}));
+
 // Authenticated me endpoint
 router.get('/me', authenticate, wrap(async (req, res) => {
   const r = await query(

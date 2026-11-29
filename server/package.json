@@ -7,6 +7,7 @@
     "start": "node src/index.js",
     "migrate": "node src/migrate.js",
     "seed": "node src/seedEnterprise.js",
+    "seed:demo": "node src/seedDemo.js",
     "init:db": "node src/migrate.js && node src/seedEnterprise.js",
     "test": "node --test tests/enterprise.test.js"
   },
