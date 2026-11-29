@@ -134,6 +134,7 @@ function App() {
 
   // Auth State (3D Flip Animation & Forms)
   const [isSignup, setIsSignup] = useState(false);
+  const [flipAnim, setFlipAnim] = useState('');
   const [login, setLogin] = useState({ email: 'admin@trivector.com', password: 'Admin@123' });
   const [signup, setSignup] = useState({
     name: '',
@@ -148,6 +149,28 @@ function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const triggerFlipToSignup = () => {
+    setAuthError('');
+    setFlipAnim('anim-flip-forward');
+    setTimeout(() => {
+      setIsSignup(true);
+    }, 240);
+    setTimeout(() => {
+      setFlipAnim('');
+    }, 500);
+  };
+
+  const triggerFlipToLogin = () => {
+    setAuthError('');
+    setFlipAnim('anim-flip-backward');
+    setTimeout(() => {
+      setIsSignup(false);
+    }, 240);
+    setTimeout(() => {
+      setFlipAnim('');
+    }, 500);
+  };
 
   // AI Copilot State
   const [aiOpen, setAiOpen] = useState(false);
@@ -358,22 +381,23 @@ function App() {
         {/* Right Form Pane with 3D Flip Card Container */}
         <div className="auth-form-pane">
           <div className="auth-flip-viewport">
-            <div className={`auth-card-3d ${isSignup ? 'flipped' : ''}`}>
+            <div className={`auth-card-3d ${isSignup ? 'flipped' : ''} ${flipAnim}`}>
 
-              {/* FRONT FACE: SIGN IN FORM */}
-              <div className="auth-card-face auth-card-front">
-                {/* Subtle Industrial Photographic Header Banner */}
-                <div className="auth-card-photo-banner">
-                  <img
-                    src="/images/industrial/smart-factory.webp"
-                    alt="Trivector Industrial Automation"
-                    className="auth-card-banner-img"
-                  />
-                  <div className="auth-card-banner-overlay">
-                    <span className="banner-tag">SECURE ENTERPRISE ACCESS</span>
-                    <span className="banner-sub">INDUSTRY 4.0 · ROBOTICS · CONTROL SYSTEMS</span>
+              {!isSignup ? (
+                /* FRONT FACE: SIGN IN FORM */
+                <div className="auth-card-face auth-card-front">
+                  {/* Subtle Industrial Photographic Header Banner */}
+                  <div className="auth-card-photo-banner">
+                    <img
+                      src="/images/industrial/smart-factory.webp"
+                      alt="Trivector Industrial Automation"
+                      className="auth-card-banner-img"
+                    />
+                    <div className="auth-card-banner-overlay">
+                      <span className="banner-tag">SECURE ENTERPRISE ACCESS</span>
+                      <span className="banner-sub">INDUSTRY 4.0 · ROBOTICS · CONTROL SYSTEMS</span>
+                    </div>
                   </div>
-                </div>
 
                 <div className="auth-form-header">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -505,15 +529,15 @@ function App() {
                   Don't have an enterprise account?{' '}
                   <button
                     type="button"
-                    onClick={() => { setAuthError(''); setIsSignup(true); }}
+                    onClick={triggerFlipToSignup}
                     style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
                   >
                     Create Account (3D Flip) →
                   </button>
                 </div>
               </div>
-
-              {/* BACK FACE: SIGN UP / REGISTRATION FORM */}
+              ) : (
+              /* BACK FACE: SIGN UP / REGISTRATION FORM */
               <div className="auth-card-face auth-card-back">
                 {/* Subtle Industrial Photographic Header Banner */}
                 <div className="auth-card-photo-banner">
@@ -667,13 +691,14 @@ function App() {
                   Already registered?{' '}
                   <button
                     type="button"
-                    onClick={() => { setAuthError(''); setIsSignup(false); }}
+                    onClick={triggerFlipToLogin}
                     style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
                   >
                     ← Back to Sign In (3D Flip)
                   </button>
                 </div>
               </div>
+              )}
 
             </div>
           </div>
