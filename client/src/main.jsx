@@ -265,7 +265,11 @@ function App() {
     setAuthLoading(true);
     try {
       notify('Signing in to Trivector 360...');
-      const d = await request('/auth/login', { method: 'POST', body: JSON.stringify(login) });
+      const payload = {
+        email: (login.email || '').trim(),
+        password: (login.password || '').trim()
+      };
+      const d = await request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
       localStorage.setItem('tvtoken', d.token);
       localStorage.setItem('tvuser', JSON.stringify(d.user));
       setToken(d.token);
@@ -273,7 +277,7 @@ function App() {
       notify(`Welcome back, ${d.user.name}!`);
     } catch (e) {
       setAuthError(e.message || 'Invalid email or password');
-      notify(e.message);
+      notify(e.message || 'Invalid email or password');
     } finally {
       setAuthLoading(false);
     }
@@ -413,9 +417,14 @@ function App() {
                 </div>
 
                 {authError && (
-                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <AlertCircle size={16} color="#DC2626" />
-                    <span>{authError}</span>
+                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                    <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{authError}</div>
+                      <div style={{ fontSize: 12, marginTop: 2, color: '#B91C1C' }}>
+                        Click <strong>👑 Super Admin</strong> below to auto-populate the verified credentials.
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -458,6 +467,10 @@ function App() {
                       placeholder="••••••••••••"
                       required
                     />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: 11, color: '#64748B' }}>
+                      <span>Default password: <code>Admin@123</code></span>
+                      <span>Click "Show" or use pills below</span>
+                    </div>
                   </div>
 
                   {/* Remember Me and Forgot Password */}
@@ -497,28 +510,44 @@ function App() {
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => { setAuthError(''); setLogin({ email: 'admin@trivector.com', password: 'Admin@123' }); }}
+                      onClick={() => {
+                        setAuthError('');
+                        setLogin({ email: 'admin@trivector.com', password: 'Admin@123' });
+                        notify('👑 Super Admin filled: admin@trivector.com / Admin@123');
+                      }}
                     >
                       👑 Super Admin
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => { setAuthError(''); setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' }); }}
+                      onClick={() => {
+                        setAuthError('');
+                        setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' });
+                        notify('🏭 Tata Advanced filled: purchasing@tataadvanced.com / Customer@123');
+                      }}
                     >
                       🏭 Tata Advanced (Client)
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => { setAuthError(''); setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' }); }}
+                      onClick={() => {
+                        setAuthError('');
+                        setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' });
+                        notify('⚡ Apex Auto filled: rajesh.k@apexauto.demo / Demo@360!');
+                      }}
                     >
                       ⚡ Apex Auto
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => { setAuthError(''); setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' }); }}
+                      onClick={() => {
+                        setAuthError('');
+                        setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' });
+                        notify('💼 VP Sales filled: amit.d@trivector.demo / Demo@360!');
+                      }}
                     >
                       💼 VP Sales
                     </button>
@@ -566,9 +595,14 @@ function App() {
                 </div>
 
                 {authError && (
-                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <AlertCircle size={16} color="#DC2626" />
-                    <span>{authError}</span>
+                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                    <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{authError}</div>
+                      <div style={{ fontSize: 12, marginTop: 2, color: '#B91C1C' }}>
+                        Click <strong>👑 Super Admin</strong> below to auto-populate the verified credentials.
+                      </div>
+                    </div>
                   </div>
                 )}
 
