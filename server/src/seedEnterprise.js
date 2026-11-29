@@ -56,9 +56,16 @@ export async function runEnterpriseSeed() {
     // 3. Seed Users
     const defaultPasswordHash = await bcrypt.hash('Tri@360Admin!', 12);
     const customerPasswordHash = await bcrypt.hash('Customer@360!', 12);
+    const adminTrivectorHash = await bcrypt.hash('Admin@123', 10);
+    const customer123Hash = await bcrypt.hash('Customer@123', 10);
+    const demo360Hash = await bcrypt.hash('Demo@360!', 10);
 
     const usersData = [
+      { name: 'System Administrator', email: 'admin@trivector.com', role: 'Super Admin', dept: 'Executive Management', phone: '+91 98450 00000', hash: adminTrivectorHash },
       { name: 'System Administrator', email: 'admin@trivector360.local', role: 'Super Admin', dept: 'Executive Leadership', phone: '+91 98450 00001', hash: defaultPasswordHash },
+      { name: 'Jamshedji Mistry', email: 'purchasing@tataadvanced.com', role: 'Customer', dept: 'Client Partner', phone: '+91 98450 99998', hash: customer123Hash },
+      { name: 'Rajesh Kumar', email: 'rajesh.k@apexauto.demo', role: 'Customer', dept: 'Client Partner', phone: '+91 98450 99999', hash: demo360Hash },
+      { name: 'Amit Deshpande', email: 'amit.d@trivector.demo', role: 'Sales Manager', dept: 'Sales & Business Development', phone: '+91 98450 00008', hash: demo360Hash },
       { name: 'Ramesh Hegde', email: 'ramesh.sales@trivector360.local', role: 'Sales Manager', dept: 'Sales & Business Development', phone: '+91 98450 00002', hash: defaultPasswordHash },
       { name: 'Pooja Sharma', email: 'pooja.engg@trivector360.local', role: 'Engineering Manager', dept: 'Industrial Automation & Engineering', phone: '+91 98450 00003', hash: defaultPasswordHash },
       { name: 'Karthik Rao', email: 'karthik.procure@trivector360.local', role: 'Procurement Manager', dept: 'Procurement & Supply Chain', phone: '+91 98450 00004', hash: defaultPasswordHash },

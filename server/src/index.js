@@ -8,6 +8,10 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import router from './routes.js';
+import { pool } from './db.js';
+import { runMigrations } from './migrate.js';
+import { runEnterpriseSeed } from './seedEnterprise.js';
+import { runDemoSeed } from './seedDemo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -66,7 +70,42 @@ app.use((err, _req, res, _next) => {
   });
 });
 
+// Auto-Bootstrap Database for Render / Production
+async function bootstrapDatabase() {
+  try {
+    const checkTable = await pool.query(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'users'
+      );
+    `);
+
+    if (!checkTable.rows[0]?.exists) {
+      console.log('🔄 First boot on Render / Cloud: Running database migrations...');
+      await runMigrations();
+      console.log('🌱 Seeding enterprise base data & roles...');
+      await runEnterpriseSeed();
+      console.log('🌱 Seeding complete industrial demo dataset...');
+      await runDemoSeed();
+    } else {
+      // Ensure admin@trivector.com exists with Admin@123
+      const checkAdmin = await pool.query(
+        `SELECT id FROM users WHERE lower(email) = 'admin@trivector.com' LIMIT 1`
+      );
+      if (!checkAdmin.rows.length) {
+        console.log('🌱 admin@trivector.com missing: auto-seeding demo credentials...');
+        await runDemoSeed();
+      }
+    }
+    console.log('✅ Database verified and ready.');
+  } catch (err) {
+    console.warn('⚠️ Database auto-bootstrap notice:', err.message);
+  }
+}
+
 const port = process.env.PORT || 5000;
-app.listen(port, () => console.log(`🚀 Trivector 360 Enterprise API running on port ${port}`));
+bootstrapDatabase().finally(() => {
+  app.listen(port, () => console.log(`🚀 Trivector 360 Enterprise API running on port ${port}`));
+});
 
 export default app;

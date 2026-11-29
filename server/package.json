@@ -8,7 +8,7 @@
     "migrate": "node src/migrate.js",
     "seed": "node src/seedEnterprise.js",
     "seed:demo": "node src/seedDemo.js",
-    "init:db": "node src/migrate.js && node src/seedEnterprise.js",
+    "init:db": "node src/migrate.js && node src/seedEnterprise.js && node src/seedDemo.js",
     "test": "node --test tests/enterprise.test.js"
   },
   "dependencies": {

@@ -3,8 +3,8 @@ import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 
 export async function runDemoSeed() {
-  if (process.env.APP_ENV === 'production' && process.env.ENABLE_DEMO_DATA !== 'true') {
-    console.error('⛔ Demo seeding blocked: Running in production without ENABLE_DEMO_DATA=true');
+  if (process.env.DISABLE_DEMO_DATA === 'true') {
+    console.log('ℹ️ Demo seeding bypassed (DISABLE_DEMO_DATA=true).');
     return;
   }
 
