@@ -21,11 +21,6 @@ export default function AnimatedHeroSection() {
                 <span className="brand-subtitle" style={{ color: '#93C5FD' }}>INDUSTRIAL AUTOMATION ERP</span>
               </div>
             </div>
-
-            <div className="hero-top-badge">
-              <span className="live-pulse-dot" />
-              <span>INDUSTRY 4.0 PLATFORM</span>
-            </div>
           </div>
 
           {/* Main Headline & Narrative */}

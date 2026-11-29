@@ -1521,11 +1521,12 @@ table.data-table tbody tr:hover {
 
 .hero-pane-inner {
   height: 100%;
-  padding: 44px 7%;
+  padding: 36px 6%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* Industrial Hero Carousel */
@@ -1564,15 +1565,15 @@ table.data-table tbody tr:hover {
 
 .carousel-telemetry-strip {
   position: absolute;
-  top: 32px;
-  right: 32px;
+  top: 28px;
+  right: 28px;
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 6px 14px;
   border-radius: 9999px;
-  background: rgba(11, 19, 41, 0.72);
+  background: rgba(11, 19, 41, 0.75);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -1580,6 +1581,7 @@ table.data-table tbody tr:hover {
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.8px;
+  pointer-events: none;
 }
 
 .telemetry-tag {
@@ -1614,10 +1616,11 @@ table.data-table tbody tr:hover {
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 10;
+  z-index: 25;
   display: flex;
   gap: 8px;
   align-items: center;
+  pointer-events: auto;
 }
 
 .carousel-indicator-bar {
@@ -1663,37 +1666,6 @@ table.data-table tbody tr:hover {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
-}
-
-.hero-top-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 11px;
-  font-weight: 750;
-  color: #E0F2FE;
-  letter-spacing: 0.8px;
-}
-
-.live-pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #38BDF8;
-  box-shadow: 0 0 10px #38BDF8;
-  animation: pulseGlow 2s infinite;
-}
-
-@keyframes pulseGlow {
-  0% { transform: scale(0.9); opacity: 0.8; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.8; }
 }
 
 .auth-hero-content {
@@ -1768,20 +1740,24 @@ table.data-table tbody tr:hover {
 
 /* Floating Industrial Feature Cards */
 .hero-feature-cards-section {
-  margin: 20px 0 16px;
+  margin: 16px 0 14px;
+  width: 100%;
+  overflow: hidden;
 }
 
 .industrial-feature-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .industrial-feature-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 8px 10px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(16px);
@@ -1789,7 +1765,8 @@ table.data-table tbody tr:hover {
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
   transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  cursor: default;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .industrial-feature-card:hover {
@@ -1828,8 +1805,8 @@ table.data-table tbody tr:hover {
 
 .feature-card-thumb-wrap {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
@@ -1850,12 +1827,13 @@ table.data-table tbody tr:hover {
 
 .feature-card-body {
   min-width: 0;
+  overflow: hidden;
 }
 
 .feature-card-badge {
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1869,17 +1847,17 @@ table.data-table tbody tr:hover {
 }
 
 .feature-card-title {
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #FFFFFF;
-  margin: 2px 0 1px;
+  margin: 1px 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .feature-card-desc {
-  font-size: 11px;
+  font-size: 9.5px;
   color: #CBD5E1;
   margin: 0;
   white-space: nowrap;
@@ -1924,11 +1902,13 @@ table.data-table tbody tr:hover {
 
 /* Photographic Header Banner on Auth Cards */
 .auth-card-photo-banner {
-  height: 68px;
+  height: 72px;
+  min-height: 72px;
+  flex-shrink: 0;
   position: relative;
   border-radius: 14px 14px 0 0;
   overflow: hidden;
-  margin: -26px -28px 16px -28px;
+  margin: -24px -26px 14px -26px;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -2263,14 +2243,14 @@ table.data-table tbody tr:hover {
   width: 100%;
   max-width: 470px;
   margin: 0 auto;
+  position: relative;
 }
 
 .auth-card-3d {
   position: relative;
   width: 100%;
-  min-height: 640px;
   transform-style: preserve-3d;
-  transition: transform 750ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .auth-card-3d.flipped {
@@ -2278,29 +2258,57 @@ table.data-table tbody tr:hover {
 }
 
 .auth-card-face {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   background: #FFFFFF;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-color);
   box-shadow: 0 20px 50px -10px rgba(23, 32, 51, 0.12), 0 10px 20px -5px rgba(23, 32, 51, 0.04);
-  padding: 26px 28px;
+  padding: 24px 26px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .auth-card-front {
-  transform: rotateY(0deg);
+  position: relative;
   z-index: 2;
+  transform: rotateY(0deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: opacity 0.3s ease;
 }
 
 .auth-card-back {
-  transform: rotateY(180deg);
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: opacity 0.3s ease;
+}
+
+/* Crisp 3D Flipped Display */
+.auth-card-3d.flipped .auth-card-front {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+}
+
+.auth-card-3d.flipped .auth-card-back {
+  position: relative;
+  z-index: 5;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.auth-card-3d:not(.flipped) .auth-card-back {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
