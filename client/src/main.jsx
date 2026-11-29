@@ -17,7 +17,7 @@ import {
 import './style.css';
 import AnimatedHeroSection from './components/AnimatedHeroSection.jsx';
 
-const API = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+const API = import.meta.env.VITE_API_URL || '/api';
 
 // Navigation Structure Grouped According to Enterprise Operations
 const nav = [
@@ -111,8 +111,14 @@ function getPasswordStrength(password) {
 }
 
 function App() {
-  const [token, setToken] = useState(localStorage.getItem('tvtoken') || '');
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem('tvuser') || 'null'));
+  const [token, setToken] = useState(() => localStorage.getItem('tvtoken') || '');
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('tvuser') || 'null');
+    } catch {
+      return null;
+    }
+  });
   const [page, setPage] = useState('Dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -140,6 +146,7 @@ function App() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   // AI Copilot State
@@ -165,15 +172,16 @@ function App() {
   }
 
   async function request(path, opts = {}) {
+    const isAuth = path.startsWith('/auth/login') || path.startsWith('/auth/register');
     const r = await fetch(API + path, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
-    if (r.status === 401) {
+    if (r.status === 401 && !isAuth) {
       logout();
       throw new Error('Session expired. Please log in again.');
     }
     const ct = r.headers.get('content-type') || '';
     if (ct.includes('application/pdf')) return r.blob();
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'Server error occurred');
+    if (!r.ok) throw new Error(data.error || data.message || `Server error (${r.status})`);
     return data;
   }
 
@@ -230,6 +238,7 @@ function App() {
 
   async function doLogin(e) {
     e.preventDefault();
+    setAuthError('');
     setAuthLoading(true);
     try {
       notify('Signing in to Trivector 360...');
@@ -240,6 +249,7 @@ function App() {
       setUser(d.user);
       notify(`Welcome back, ${d.user.name}!`);
     } catch (e) {
+      setAuthError(e.message || 'Invalid email or password');
       notify(e.message);
     } finally {
       setAuthLoading(false);
@@ -248,11 +258,14 @@ function App() {
 
   async function doSignup(e) {
     e.preventDefault();
+    setAuthError('');
     if (signup.password !== signup.confirm_password) {
+      setAuthError('Passwords do not match');
       notify('Passwords do not match');
       return;
     }
     if (signup.password.length < 8) {
+      setAuthError('Password must be at least 8 characters long');
       notify('Password must be at least 8 characters long');
       return;
     }
@@ -275,6 +288,7 @@ function App() {
       setUser(d.user);
       notify(`Account created successfully! Welcome to Trivector 360, ${d.user.name}!`);
     } catch (e) {
+      setAuthError(e.message || 'Registration failed');
       notify(e.message);
     } finally {
       setAuthLoading(false);
@@ -333,7 +347,7 @@ function App() {
   }
 
   // ----------------- LOGIN & SIGNUP SCREEN (3D FLIP CARD) -----------------
-  if (!token) {
+  if (!token || !user) {
     const pwdStrength = getPasswordStrength(signup.password);
 
     return (
@@ -373,6 +387,13 @@ function App() {
                   <h2 style={{ fontSize: 24, fontWeight: 800 }}>Welcome Back</h2>
                   <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Access industrial operations, CRM, BOMs & analytics.</p>
                 </div>
+
+                {authError && (
+                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <AlertCircle size={16} color="#DC2626" />
+                    <span>{authError}</span>
+                  </div>
+                )}
 
                 <form onSubmit={doLogin}>
                   <div className="form-group">
@@ -452,28 +473,28 @@ function App() {
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => setLogin({ email: 'admin@trivector.com', password: 'Admin@123' })}
+                      onClick={() => { setAuthError(''); setLogin({ email: 'admin@trivector.com', password: 'Admin@123' }); }}
                     >
                       👑 Super Admin
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' })}
+                      onClick={() => { setAuthError(''); setLogin({ email: 'purchasing@tataadvanced.com', password: 'Customer@123' }); }}
                     >
                       🏭 Tata Advanced (Client)
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' })}
+                      onClick={() => { setAuthError(''); setLogin({ email: 'rajesh.k@apexauto.demo', password: 'Demo@360!' }); }}
                     >
                       ⚡ Apex Auto
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs btn-secondary"
-                      onClick={() => setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' })}
+                      onClick={() => { setAuthError(''); setLogin({ email: 'amit.d@trivector.demo', password: 'Demo@360!' }); }}
                     >
                       💼 VP Sales
                     </button>
@@ -484,7 +505,7 @@ function App() {
                   Don't have an enterprise account?{' '}
                   <button
                     type="button"
-                    onClick={() => setIsSignup(true)}
+                    onClick={() => { setAuthError(''); setIsSignup(true); }}
                     style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
                   >
                     Create Account (3D Flip) →
@@ -519,6 +540,13 @@ function App() {
                   <h2 style={{ fontSize: 24, fontWeight: 800 }}>Create Your Account</h2>
                   <p style={{ fontSize: 13, color: '#64748B', margin: '4px 0 0' }}>Register your enterprise to view orders, BOMs & invoices.</p>
                 </div>
+
+                {authError && (
+                  <div className="auth-error-banner" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 10, fontSize: 13, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <AlertCircle size={16} color="#DC2626" />
+                    <span>{authError}</span>
+                  </div>
+                )}
 
                 <form onSubmit={doSignup}>
                   <div className="form-grid-2" style={{ gap: 10, marginBottom: 8 }}>
@@ -639,7 +667,7 @@ function App() {
                   Already registered?{' '}
                   <button
                     type="button"
-                    onClick={() => setIsSignup(false)}
+                    onClick={() => { setAuthError(''); setIsSignup(false); }}
                     style={{ color: 'var(--primary-blue)', fontWeight: 750, textDecoration: 'underline' }}
                   >
                     ← Back to Sign In (3D Flip)
@@ -650,6 +678,14 @@ function App() {
             </div>
           </div>
         </div>
+
+        {/* Auth Screen Floating Toast Feedback */}
+        {toast && (
+          <div className="toast-alert success auth-toast" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999 }}>
+            <CheckCircle2 size={18} />
+            <span>{toast}</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -808,7 +844,7 @@ function App() {
                     CUSTOMER SELF-SERVICE PORTAL
                   </div>
                   <h2 style={{ fontSize: 24, fontWeight: 800, margin: '4px 0' }}>
-                    Welcome, {user.name} ({user.company_name || 'Tata Advanced Systems OEM'})
+                    Welcome, {user?.name || 'Client'} ({user?.company_name || 'Enterprise Client'})
                   </h2>
                   <p style={{ margin: 0, opacity: 0.9, fontSize: 14 }}>
                     Track your industrial automation orders, download GST invoices, review quotations, and submit after-sales service tickets.
@@ -2441,4 +2477,8 @@ function CreateModal({ page, close, request, notify, reload, lineItems, setLineI
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+const rootEl = document.getElementById('root');
+if (!window.__tvRoot) {
+  window.__tvRoot = createRoot(rootEl);
+}
+window.__tvRoot.render(<App />);

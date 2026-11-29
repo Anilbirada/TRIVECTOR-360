@@ -15,12 +15,8 @@ export async function runDemoSeed() {
     await client.query('BEGIN');
 
     // 1. Fetch Key Roles & Admin User
-    const superAdminRes = await client.query(`SELECT id FROM users WHERE email = 'admin@trivector.com' LIMIT 1`);
-    let adminId = superAdminRes.rows[0]?.id;
-    if (!adminId) {
-      const anyUser = await client.query(`SELECT id FROM users LIMIT 1`);
-      adminId = anyUser.rows[0]?.id;
-    }
+    const superAdminRoleRes = await client.query(`SELECT id FROM roles WHERE name = 'Super Admin' LIMIT 1`);
+    const superAdminRoleId = superAdminRoleRes.rows[0]?.id;
 
     const customerRoleRes = await client.query(`SELECT id FROM roles WHERE name = 'Customer' LIMIT 1`);
     const customerRoleId = customerRoleRes.rows[0]?.id;
@@ -31,7 +27,63 @@ export async function runDemoSeed() {
     const engRoleRes = await client.query(`SELECT id FROM roles WHERE name = 'Engineering Employee' OR name = 'Engineering Manager' LIMIT 1`);
     const engRoleId = engRoleRes.rows[0]?.id || customerRoleId;
 
+    const adminHash = await bcrypt.hash('Admin@123', 10);
+    const localAdminHash = await bcrypt.hash('Tri@360Admin!', 10);
+    const testCustHash = await bcrypt.hash('Customer@360!', 10);
+    const customerHash = await bcrypt.hash('Customer@123', 10);
     const demoPasswordHash = await bcrypt.hash('Demo@360!', 10);
+
+    // Upsert Super Admin accounts
+    let superAdminRes = await client.query(`SELECT id FROM users WHERE lower(email) = 'admin@trivector.com' LIMIT 1`);
+    let adminId;
+    if (superAdminRes.rows.length) {
+      adminId = superAdminRes.rows[0].id;
+      await client.query(`UPDATE users SET password_hash = $1, role_id = $2, active = true WHERE id = $3`, [adminHash, superAdminRoleId, adminId]);
+    } else {
+      const insAdmin = await client.query(
+        `INSERT INTO users (name, email, password_hash, role_id, department, active)
+         VALUES ('System Administrator', 'admin@trivector.com', $1, $2, 'Executive Management', true)
+         RETURNING id`,
+        [adminHash, superAdminRoleId]
+      );
+      adminId = insAdmin.rows[0].id;
+    }
+
+    // Ensure admin@trivector360.local has Tri@360Admin! for test suite
+    const localAdminRes = await client.query(`SELECT id FROM users WHERE lower(email) = 'admin@trivector360.local' LIMIT 1`);
+    if (localAdminRes.rows.length) {
+      await client.query(`UPDATE users SET password_hash = $1, role_id = $2, active = true WHERE id = $3`, [localAdminHash, superAdminRoleId, localAdminRes.rows[0].id]);
+    } else {
+      await client.query(
+        `INSERT INTO users (name, email, password_hash, role_id, department, active)
+         VALUES ('System Administrator', 'admin@trivector360.local', $1, $2, 'Executive Management', true)`,
+        [localAdminHash, superAdminRoleId]
+      );
+    }
+
+    // Ensure customer@apexauto.local exists for test suite
+    const testCustRes = await client.query(`SELECT id FROM users WHERE lower(email) = 'customer@apexauto.local' LIMIT 1`);
+    if (testCustRes.rows.length) {
+      await client.query(`UPDATE users SET password_hash = $1, role_id = $2, active = true WHERE id = $3`, [testCustHash, customerRoleId, testCustRes.rows[0].id]);
+    } else {
+      await client.query(
+        `INSERT INTO users (name, email, password_hash, role_id, department, active)
+         VALUES ('Apex Auto Client', 'customer@apexauto.local', $1, $2, 'Procurement', true)`,
+        [testCustHash, customerRoleId]
+      );
+    }
+
+    // Upsert VP Sales demo account
+    const vpSalesRes = await client.query(`SELECT id FROM users WHERE lower(email) = 'amit.d@trivector.demo' LIMIT 1`);
+    if (vpSalesRes.rows.length) {
+      await client.query(`UPDATE users SET password_hash = $1, role_id = $2, active = true WHERE id = $3`, [demoPasswordHash, salesRoleId, vpSalesRes.rows[0].id]);
+    } else {
+      await client.query(
+        `INSERT INTO users (name, email, password_hash, role_id, department, active)
+         VALUES ('Amit Deshmukh', 'amit.d@trivector.demo', $1, $2, 'Industrial Sales', true)`,
+        [demoPasswordHash, salesRoleId]
+      );
+    }
 
     // 2. Seed 30 Industrial Automation Customers
     console.log('  → Seeding 30 Industrial Customer Companies...');
@@ -71,15 +123,17 @@ export async function runDemoSeed() {
     const customerIds = [];
     for (const [name, contact, email, phone, gstin, addr, ind] of customerNames) {
       let userId = null;
+      const targetHash = email.toLowerCase() === 'purchasing@tataadvanced.com' ? customerHash : demoPasswordHash;
       const uRes = await client.query(`SELECT id FROM users WHERE lower(email) = lower($1)`, [email]);
       if (uRes.rows.length) {
         userId = uRes.rows[0].id;
+        await client.query(`UPDATE users SET password_hash = $1, role_id = $2, active = true WHERE id = $3`, [targetHash, customerRoleId, userId]);
       } else {
         const insU = await client.query(
           `INSERT INTO users (name, email, password_hash, role_id, department, phone, active)
            VALUES ($1, $2, $3, $4, 'Client Procurement', $5, true)
            RETURNING id`,
-          [contact, email.toLowerCase(), demoPasswordHash, customerRoleId, phone]
+          [contact, email.toLowerCase(), targetHash, customerRoleId, phone]
         );
         userId = insU.rows[0].id;
       }
