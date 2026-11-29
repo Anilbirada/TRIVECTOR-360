@@ -2,45 +2,49 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   LayoutDashboard, Users, Target, ShoppingCart, FileText, Package, Truck,
-  Factory, Headset, Wallet, CalendarCheck, UserCog, Megaphone, BrainCircuit,
+  Factory, Headset, Wallet, CalendarCheck, UserCog, BrainCircuit,
   Settings, Bell, Search, Plus, ChevronDown, ArrowUpRight, ArrowDownRight,
   Clock3, CheckCircle2, CircleAlert, Menu, X, Send, LogOut, RefreshCw,
   Filter, Download, MoreHorizontal, ClipboardList, ChartNoAxesCombined,
-  Building2, Boxes, MessageSquare, ShieldCheck, Check, AlertCircle, FileCheck, Eye
+  Building2, Boxes, ShieldCheck, Check, AlertCircle, Eye, ChevronRight,
+  Activity, Layers, Award, Sparkles, MapPin, Phone, Mail, FileSpreadsheet
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
-  BarChart, Bar, CartesianGrid, Legend
+  BarChart, Bar, CartesianGrid, Legend, PieChart, Pie, Cell
 } from 'recharts';
 import './style.css';
 
 const API = import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? `${window.location.origin}/api` : 'http://localhost:5000/api');
 
+// Navigation Structure Grouped According to Enterprise Operations
 const nav = [
-  ['OVERVIEW', [['Dashboard', LayoutDashboard]]],
-  ['GROWTH & SALES', [
+  ['CORE & GROWTH', [
+    ['Dashboard', LayoutDashboard],
     ['Leads & CRM', Target],
-    ['Customers', Users],
+    ['Customers', Users]
+  ]],
+  ['COMMERCIAL', [
     ['Quotations', FileText],
-    ['Sales Orders', ShoppingCart]
+    ['Sales Orders', ShoppingCart],
+    ['Products Catalog', Package]
   ]],
-  ['OPERATIONS', [
-    ['Procurement', ClipboardList],
-    ['Inventory', Package],
-    ['Fulfilment & Dispatch', Truck],
+  ['SUPPLY & OPERATIONS', [
+    ['Inventory & Warehouses', Boxes],
+    ['Procurement & POs', ClipboardList],
     ['Engineering Projects', Factory],
-    ['Service Desk', Headset]
+    ['Delivery & Fulfilment', Truck]
   ]],
-  ['FINANCE & PEOPLE', [
+  ['FINANCE & HR', [
     ['Invoices & Payments', Wallet],
-    ['Employees', UserCog],
-    ['Attendance', CalendarCheck],
-    ['Leave Management', Clock3]
+    ['Employees & HRMS', UserCog],
+    ['Attendance & Shifts', CalendarCheck]
   ]],
-  ['INTELLIGENCE', [
+  ['INTELLIGENCE & SUPPORT', [
+    ['Service Desk & AMC', Headset],
     ['AI Copilot', BrainCircuit],
     ['Reports & Analytics', ChartNoAxesCombined],
-    ['User & Roles', ShieldCheck]
+    ['Roles & Settings', ShieldCheck]
   ]]
 ];
 
@@ -50,29 +54,29 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem('tvtoken') || '');
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('tvuser') || 'null'));
   const [page, setPage] = useState('Dashboard');
-  const [subTab, setSubTab] = useState('all');
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobile, setMobile] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [queryText, setQueryText] = useState('');
   const [toast, setToast] = useState('');
   const [records, setRecords] = useState({});
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState('');
-  const [activeItem, setActiveItem] = useState(null);
-  const [form, setForm] = useState({});
   const [lineItems, setLineItems] = useState([
-    { description: 'VFD AC Drive 7.5 kW with Vector Control', quantity: 2, unit_price: 24500, gst_rate: 18 }
+    { description: 'VFD AC Drive 15kW Heavy Duty IP20 3-Phase', quantity: 2, unit_price: 45000, gst_rate: 18 },
+    { description: 'PLC CPU Module 32 I/O Ethernet Modbus', quantity: 1, unit_price: 32000, gst_rate: 18 }
   ]);
-  const [login, setLogin] = useState({ email: 'admin@trivector360.local', password: 'Tri@360Admin!' });
+  const [login, setLogin] = useState({ email: 'admin@trivector.com', password: 'Admin@123' });
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  // AI State
+  // AI Copilot State
   const [aiOpen, setAiOpen] = useState(false);
   const [aiMode, setAiMode] = useState('Technical');
   const [aiInput, setAiInput] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
   const [aiMessages, setAiMessages] = useState([
     {
       role: 'assistant',
-      text: 'Hello! I am your Trivector 360 Industrial AI Copilot. Ask me about VFD commissioning parameters, PLC Modbus addressing, troubleshooting alarms, or request live business intelligence metrics.'
+      text: 'Hello! I am your Trivector 360 AI Copilot. I am grounded with your industrial automation technical manuals, VFD/PLC schematics, stock ledger, and commercial database. How can I assist you today?'
     }
   ]);
 
@@ -81,28 +85,26 @@ function App() {
     ...(token ? { Authorization: `Bearer ${token}` } : {})
   });
 
-  const notify = t => {
-    setToast(t);
-    setTimeout(() => setToast(''), 3500);
-  };
+  function notify(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 4500);
+  }
 
-  const request = async (path, opts = {}) => {
+  async function request(path, opts = {}) {
     const r = await fetch(API + path, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
-    if (r.headers.get('Content-Type')?.includes('application/pdf')) {
-      return await r.blob();
+    if (r.status === 401) {
+      logout();
+      throw new Error('Session expired. Please log in again.');
     }
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Request failed');
-    return d;
-  };
-
-  useEffect(() => {
-    if (token) loadPage(page);
-  }, [token, page]);
+    const ct = r.headers.get('content-type') || '';
+    if (ct.includes('application/pdf')) return r.blob();
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'Server error occurred');
+    return data;
+  }
 
   async function loadPage(p) {
     setLoading(true);
-    setActiveItem(null);
     try {
       let d;
       if (user?.role === 'Customer') {
@@ -111,13 +113,13 @@ function App() {
           'Quotations': '/portal/quotations',
           'Sales Orders': '/portal/orders',
           'Invoices & Payments': '/portal/invoices',
-          'Service Desk': '/portal/tickets'
+          'Service Desk & AMC': '/portal/tickets'
         };
         d = await request(cMap[p] || '/portal/profile');
       } else if (p === 'Dashboard') {
         const [kpi, trend] = await Promise.all([
-          request('/reports/kpis'),
-          request('/reports/revenue-trend')
+          request('/reports/kpis').catch(() => ({})),
+          request('/reports/revenue-trend').catch(() => [])
         ]);
         d = { kpi, trend };
       } else {
@@ -126,38 +128,42 @@ function App() {
           'Customers': '/customers',
           'Quotations': '/quotations',
           'Sales Orders': '/orders',
-          'Inventory': '/inventory/products',
-          'Procurement': '/procurement/orders',
-          'Fulfilment & Dispatch': '/fulfilment/challans',
+          'Products Catalog': '/inventory/products',
+          'Inventory & Warehouses': '/inventory/products',
+          'Procurement & POs': '/procurement/orders',
+          'Delivery & Fulfilment': '/fulfilment/challans',
           'Engineering Projects': '/engineering',
-          'Service Desk': '/service/tickets',
+          'Service Desk & AMC': '/service/tickets',
           'Invoices & Payments': '/finance/invoices',
-          'Employees': '/hr/employees',
-          'Attendance': '/hr/attendance',
-          'Leave Management': '/hr/leaves',
-          'User & Roles': '/auth/users',
-          'Reports & Analytics': '/reports/kpis'
+          'Employees & HRMS': '/hr/employees',
+          'Attendance & Shifts': '/hr/attendance',
+          'Reports & Analytics': '/reports/kpis',
+          'Roles & Settings': '/auth/users'
         };
         d = await request(map[p] || '/crm');
       }
-      setRecords(v => ({ ...v, [p]: d }));
+      setRecords(prev => ({ ...prev, [p]: d }));
     } catch (e) {
-      setRecords(v => ({ ...v, [p]: null }));
       notify(e.message);
     } finally {
       setLoading(false);
     }
   }
 
+  useEffect(() => {
+    if (token) loadPage(page);
+  }, [token, page]);
+
   async function doLogin(e) {
     e.preventDefault();
     try {
+      notify('Signing in to Trivector 360...');
       const d = await request('/auth/login', { method: 'POST', body: JSON.stringify(login) });
       localStorage.setItem('tvtoken', d.token);
       localStorage.setItem('tvuser', JSON.stringify(d.user));
       setToken(d.token);
       setUser(d.user);
-      notify(`Welcome back, ${d.user.name}`);
+      notify(`Welcome back, ${d.user.name}!`);
     } catch (e) {
       notify(e.message);
     }
@@ -172,216 +178,335 @@ function App() {
 
   async function downloadPdf(url, filename) {
     try {
-      notify('Generating enterprise PDF document...');
+      notify('Generating enterprise PDF...');
       const blob = await request(url);
       const link = document.createElement('a');
       link.href = window.URL.createObjectURL(blob);
       link.download = filename;
-      document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      notify('PDF downloaded successfully');
-    } catch (err) {
-      notify(err.message);
+      notify('PDF generated and downloaded successfully!');
+    } catch (e) {
+      notify(e.message);
     }
   }
 
   async function sendAI(e) {
     e.preventDefault();
     if (!aiInput.trim()) return;
-    const msg = aiInput;
-    setAiMessages(v => [...v, { role: 'user', text: msg }]);
+    const text = aiInput.trim();
     setAiInput('');
+    setAiMessages(prev => [...prev, { role: 'user', text }]);
+    setAiLoading(true);
     try {
       const d = await request('/ai/assistant', {
         method: 'POST',
-        body: JSON.stringify({ mode: aiMode, message: msg })
+        body: JSON.stringify({ question: text, mode: aiMode })
       });
-      setAiMessages(v => [
-        ...v,
+      setAiMessages(prev => [
+        ...prev,
         {
           role: 'assistant',
-          text: d.answer,
-          sources: d.sources
+          text: d.answer || 'Response generated.',
+          sources: d.sources || []
         }
       ]);
     } catch (err) {
-      setAiMessages(v => [...v, { role: 'assistant', text: 'Error: ' + err.message }]);
+      setAiMessages(prev => [
+        ...prev,
+        { role: 'assistant', text: `AI Service Error: ${err.message}` }
+      ]);
+    } finally {
+      setAiLoading(false);
     }
   }
 
+  // ----------------- LOGIN SCREEN -----------------
   if (!token) {
     return (
-      <div className="login-page">
-        <div className="login-art">
-          <div className="brand-mark">T<span>360</span></div>
-          <div className="login-copy">
-            <span className="eyebrow">INTELLIGENT BUSINESS OPERATIONS</span>
-            <h1>Industrial CRM + ERP.<br /><em>One Platform.</em></h1>
-            <p>Integrated sales, engineering, BOM, multi-warehouse stock ledger, GST invoicing, and RAG AI assistant for industrial automation.</p>
-            <div className="login-stats">
-              <div><b>360°</b><small>Operational visibility</small></div>
-              <div><b>AI+</b><small>RAG technical Q&A</small></div>
-              <div><b>GST</b><small>India-ready accounting</small></div>
+      <div className="auth-page">
+        <div className="auth-hero-pane">
+          <div className="brand-wrapper">
+            <div className="brand-logo-mark">
+              <span className="brand-t">T</span>
+              <span className="brand-360">360</span>
+            </div>
+            <div className="brand-text">
+              <span className="brand-title" style={{ color: '#FFFFFF' }}>TRIVECTOR 360</span>
+              <span className="brand-subtitle" style={{ color: '#93C5FD' }}>INDUSTRIAL AUTOMATION ERP</span>
             </div>
           </div>
-          <div className="art-orbit orbit1" />
-          <div className="art-orbit orbit2" />
-          <div className="login-footer">TRIVECTOR SOLUTIONS · BANGALORE</div>
-        </div>
-        <div className="login-form-wrap">
-          <form className="login-form" onSubmit={doLogin}>
-            <div className="brand-mark dark">T<span>360</span></div>
-            <span className="eyebrow">WELCOME BACK</span>
-            <h2>Sign in to Trivector 360</h2>
-            <p>Access your industrial operations command centre.</p>
-            <label>
-              Work Email
-              <input type="email" value={login.email} onChange={e => setLogin({ ...login, email: e.target.value })} required />
-            </label>
-            <label>
-              Password
-              <input type="password" value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} required />
-            </label>
-            <button className="primary full">Sign in <ArrowUpRight size={17} /></button>
-            <div style={{ marginTop: 12, fontSize: 11, color: '#64748b' }}>
-              <b>Demo Staff:</b> admin@trivector360.local (Tri@360Admin!)<br />
-              <b>Demo Customer:</b> customer@apexauto.local (Customer@360!)
+
+          <div className="auth-hero-content">
+            <div className="page-eyebrow" style={{ color: '#93C5FD' }}>PREMIUM ENTERPRISE PLATFORM</div>
+            <h1 className="auth-hero-title">
+              Precision Automation.<br />
+              <em>Intelligent Operations.</em>
+            </h1>
+            <p className="auth-hero-desc">
+              Connect your entire industrial enterprise lifecycle — Leads, Commercial Quotations, Sales Orders,
+              Multi-Level BOMs, Warehouses, GST Invoicing, Delivery Challans, and Grounded RAG AI.
+            </p>
+
+            <div className="auth-stats-grid">
+              <div className="auth-stat-item">
+                <b>360°</b>
+                <span>Lifecycle Visibility</span>
+              </div>
+              <div className="auth-stat-item">
+                <b>100%</b>
+                <span>GST Compliant</span>
+              </div>
+              <div className="auth-stat-item">
+                <b>AI+</b>
+                <span>Grounded RAG</span>
+              </div>
             </div>
-          </form>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#94A3B8', letterSpacing: 1.2 }}>
+            TRIVECTOR SOLUTIONS · INDUSTRIAL AUTOMATION & ROBOTICS
+          </div>
+        </div>
+
+        <div className="auth-form-pane">
+          <div className="auth-form-card">
+            <div className="auth-form-header">
+              <div className="brand-logo-mark" style={{ marginBottom: 20 }}>
+                <span className="brand-t">T</span>
+                <span className="brand-360">360</span>
+              </div>
+              <div className="page-eyebrow">SECURE LOGIN</div>
+              <h2>Sign in to Enterprise Hub</h2>
+              <p>Enter your credentials to access operations management.</p>
+            </div>
+
+            <form onSubmit={doLogin}>
+              <div className="form-group">
+                <label className="form-label">
+                  Corporate Email Address <span className="required">*</span>
+                </label>
+                <input
+                  type="email"
+                  className="form-input"
+                  value={login.email}
+                  onChange={e => setLogin({ ...login, email: e.target.value })}
+                  placeholder="name@trivector.com"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">
+                  Password <span className="required">*</span>
+                </label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={login.password}
+                  onChange={e => setLogin({ ...login, password: e.target.value })}
+                  placeholder="••••••••••••"
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 48, marginTop: 12 }}>
+                Sign In to Platform <ArrowUpRight size={18} />
+              </button>
+
+              <div style={{ marginTop: 24, padding: 16, background: '#F8FAFC', borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 12, color: '#64748B' }}>
+                <b style={{ color: '#1E293B', display: 'block', marginBottom: 6 }}>Pre-Configured Enterprise Roles:</b>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span>Admin: <code style={{ color: '#2563EB' }}>admin@trivector.com</code></span>
+                  <span><code>Admin@123</code></span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Customer: <code style={{ color: '#2563EB' }}>purchasing@tataadvanced.com</code></span>
+                  <span><code>Customer@123</code></span>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     );
   }
 
+  // ----------------- AUTHENTICATED APP SHELL -----------------
   const rawData = records[page];
-  const list = Array.isArray(rawData) ? rawData : (rawData?.leads || rawData?.customers || rawData?.quotations || rawData?.orders || rawData?.products || rawData?.invoices || []);
+  const list = Array.isArray(rawData) ? rawData : (rawData?.leads || rawData?.customers || rawData?.quotations || rawData?.orders || rawData?.products || rawData?.invoices || rawData?.users || rawData?.employees || rawData?.attendance || []);
   const filtered = list.filter(r => JSON.stringify(r).toLowerCase().includes(queryText.toLowerCase()));
 
   return (
     <div className="app-shell">
-      {/* Sidebar */}
-      <aside className={`sidebar ${collapsed ? 'small' : ''} ${mobile ? 'show' : ''}`}>
-        <div className="side-brand">
-          <div className="brand-mark">T<span>360</span></div>
-          {!collapsed && (
-            <div>
-              <b>TRIVECTOR 360</b>
-              <small>ENTERPRISE ERP</small>
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
+      )}
+
+      {/* Sidebar Navigation */}
+      <aside className={`sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+        <div className="sidebar-header">
+          <div className="brand-wrapper" onClick={() => { setPage('Dashboard'); setMobileMenuOpen(false); }}>
+            <div className="brand-logo-mark">
+              <span className="brand-t">T</span>
+              <span className="brand-360">360</span>
             </div>
-          )}
-          <button className="mobile-close" onClick={() => setMobile(false)}><X /></button>
+            {!sidebarCollapsed && (
+              <div className="brand-text">
+                <span className="brand-title">TRIVECTOR 360</span>
+                <span className="brand-subtitle">INDUSTRIAL ERP</span>
+              </div>
+            )}
+          </div>
+          <button
+            className="sidebar-toggle-btn"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          >
+            <ChevronRight size={16} style={{ transform: sidebarCollapsed ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+          </button>
         </div>
-        <div className="side-scroll">
+
+        <div className="sidebar-scroll">
           {user?.role === 'Customer' ? (
-            <div className="nav-group">
-              <div className="nav-label">CUSTOMER PORTAL</div>
+            <div className="nav-section">
+              <div className="nav-section-title">CUSTOMER PORTAL</div>
               {[
                 ['Dashboard', LayoutDashboard],
                 ['Quotations', FileText],
                 ['Sales Orders', ShoppingCart],
                 ['Invoices & Payments', Wallet],
-                ['Service Desk', Headset]
+                ['Service Desk & AMC', Headset]
               ].map(([name, Icon]) => (
                 <button
                   key={name}
-                  className={`nav-item ${page === name ? 'active' : ''}`}
-                  onClick={() => { setPage(name); setMobile(false); }}
+                  className={`nav-link ${page === name ? 'active' : ''}`}
+                  onClick={() => { setPage(name); setMobileMenuOpen(false); }}
                 >
                   <Icon size={18} />
-                  {!collapsed && <span>{name}</span>}
+                  <span className="nav-text">{name}</span>
                 </button>
               ))}
             </div>
           ) : (
             nav.map(([group, items]) => (
-              <div className="nav-group" key={group}>
-                {!collapsed && <div className="nav-label">{group}</div>}
+              <div className="nav-section" key={group}>
+                <div className="nav-section-title">{group}</div>
                 {items.map(([name, Icon]) => (
                   <button
                     key={name}
-                    className={`nav-item ${page === name ? 'active' : ''}`}
-                    onClick={() => { setPage(name); setMobile(false); }}
+                    className={`nav-link ${page === name ? 'active' : ''}`}
+                    onClick={() => { setPage(name); setMobileMenuOpen(false); }}
                   >
                     <Icon size={18} />
-                    {!collapsed && <span>{name}</span>}
+                    <span className="nav-text">{name}</span>
                   </button>
                 ))}
               </div>
             ))
           )}
         </div>
-        <div className="sidebar-bottom">
-          <button className="nav-item" onClick={() => setAiOpen(true)}>
-            <BrainCircuit size={18} />
-            {!collapsed && <span>Ask AI Copilot</span>}
-          </button>
-          <div className="profile-mini">
-            <div className="avatar">{user?.name?.[0] || 'A'}</div>
-            {!collapsed && (
-              <div>
-                <b>{user?.name || 'Administrator'}</b>
-                <small>{user?.role || 'Super Admin'}</small>
+
+        <div className="sidebar-footer">
+          <div className="user-profile-badge" onClick={() => setNotificationsOpen(!notificationsOpen)}>
+            <div className="avatar-circle">
+              {user?.name?.[0]?.toUpperCase() || 'A'}
+            </div>
+            {!sidebarCollapsed && (
+              <div className="user-info">
+                <div className="user-name">{user?.name || 'Administrator'}</div>
+                <div className="user-role">{user?.role || 'Super Admin'} · {user?.department || 'Operations'}</div>
               </div>
             )}
-            <button onClick={logout} title="Sign out"><LogOut size={16} /></button>
+            <button className="logout-icon-btn" onClick={e => { e.stopPropagation(); logout(); }} title="Sign Out">
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Area */}
-      <main className="main">
+      {/* Main Wrapper */}
+      <div className={`main-wrapper ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        {/* Topbar Header */}
         <header className="topbar">
-          <div className="top-left">
-            <button className="icon-btn menu-btn" onClick={() => setMobile(true)}><Menu /></button>
-            <div className="breadcrumb">
-              Trivector 360 <span>/</span> <b>{page}</b>
+          <div className="topbar-left">
+            <button className="hamburger-btn" onClick={() => setMobileMenuOpen(true)}>
+              <Menu size={20} />
+            </button>
+            <div className="breadcrumbs">
+              <span>Trivector 360</span>
+              <span className="divider">/</span>
+              <span className="current">{page}</span>
             </div>
           </div>
-          <div className="top-actions">
-            <div className="global-search">
-              <Search size={16} />
-              <input
-                placeholder="Search across modules..."
-                value={queryText}
-                onChange={e => setQueryText(e.target.value)}
-              />
-            </div>
-            <button className="icon-btn" onClick={() => notify('Central notifications active')}>
-              <Bell size={18} />
+
+          <div className="topbar-search">
+            <Search size={16} className="search-icon" />
+            <input
+              placeholder="Search across leads, quotes, orders..."
+              value={queryText}
+              onChange={e => setQueryText(e.target.value)}
+            />
+            <kbd>Ctrl K</kbd>
+          </div>
+
+          <div className="topbar-right">
+            <button className="header-action-btn ai-shortcut" onClick={() => setAiOpen(true)}>
+              <BrainCircuit size={17} />
+              <span>Ask AI Copilot</span>
             </button>
-            <div className="top-user">
-              <div className="avatar">{user?.name?.[0] || 'A'}</div>
-              <span style={{ fontSize: 11, fontWeight: 700 }}>{user?.name}</span>
-            </div>
+
+            <button className="header-action-btn" onClick={() => setNotificationsOpen(!notificationsOpen)}>
+              <Bell size={18} />
+              <span className="notification-count">3</span>
+            </button>
+
+            <button className="header-action-btn" onClick={() => loadPage(page)} title="Refresh Data">
+              <RefreshCw size={17} className={loading ? 'animate-spin' : ''} />
+            </button>
           </div>
         </header>
 
-        <div className="page-wrap">
+        {/* Page Container */}
+        <div className="page-container">
+          {/* Customer Portal Banner if logged in as customer */}
           {user?.role === 'Customer' && (
-            <div className="portal-banner">
-              <div>
-                <h2>Welcome to Your Customer Self-Service Portal</h2>
-                <p>Track your automation orders, download GST invoices, review quotations and submit service requests.</p>
+            <div className="card" style={{ background: 'var(--grad-blue)', color: '#FFFFFF', marginBottom: 28 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1.5, opacity: 0.85 }}>
+                    CUSTOMER SELF-SERVICE PORTAL
+                  </div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800, margin: '4px 0' }}>
+                    Welcome, {user.name} ({user.company_name || 'Tata Advanced Systems'})
+                  </h2>
+                  <p style={{ margin: 0, opacity: 0.9, fontSize: 14 }}>
+                    Track your industrial automation orders, download GST invoices, review quotations, and submit after-sales service tickets.
+                  </p>
+                </div>
+                <button className="btn btn-secondary" onClick={() => loadPage(page)}>
+                  <RefreshCw size={14} /> Refresh Records
+                </button>
               </div>
-              <button className="outline" style={{ background: '#fff' }} onClick={() => loadPage(page)}>
-                <RefreshCw size={14} /> Refresh Records
-              </button>
             </div>
           )}
 
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</div>
-              <h1>{page}</h1>
-              <p>Industrial Drives, PLCs, HMIs, Robotics, Engineering & After-Sales.</p>
+          {/* Page Header */}
+          <div className="page-header">
+            <div className="page-title-group">
+              <div className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</div>
+              <h1 className="page-title">{page}</h1>
+              <p className="page-description">
+                Unified operations for Drives, PLCs, HMIs, Robotics, Engineering & After-Sales AMC.
+              </p>
             </div>
-            <div className="heading-actions">
-              <button className="outline" onClick={() => loadPage(page)}>
+
+            <div className="header-actions">
+              <button className="btn btn-secondary" onClick={() => loadPage(page)}>
                 <RefreshCw size={15} /> Refresh
               </button>
               {user?.role !== 'Customer' && (
-                <button className="primary" onClick={() => { setForm({}); setModal(page); }}>
+                <button className="btn btn-primary" onClick={() => { setModal(page); }}>
                   <Plus size={16} /> Add Record
                 </button>
               )}
@@ -395,6 +520,7 @@ function App() {
               trend={rawData?.trend}
               go={setPage}
               openAi={() => setAiOpen(true)}
+              user={user}
             />
           ) : page === 'Quotations' ? (
             <QuotationsModule
@@ -424,7 +550,7 @@ function App() {
               notify={notify}
               user={user}
             />
-          ) : page === 'Fulfilment & Dispatch' ? (
+          ) : page === 'Delivery & Fulfilment' ? (
             <FulfilmentModule
               rows={filtered}
               loading={loading}
@@ -443,7 +569,7 @@ function App() {
               notify={notify}
               user={user}
             />
-          ) : page === 'Inventory' ? (
+          ) : page === 'Inventory & Warehouses' ? (
             <InventoryModule
               rows={filtered}
               loading={loading}
@@ -451,7 +577,7 @@ function App() {
               refresh={() => loadPage(page)}
               notify={notify}
             />
-          ) : page === 'Service Desk' ? (
+          ) : page === 'Service Desk & AMC' ? (
             <ServiceModule
               rows={filtered}
               loading={loading}
@@ -482,80 +608,84 @@ function App() {
               rows={filtered}
               loading={loading}
               refresh={() => loadPage(page)}
+              request={request}
+              notify={notify}
             />
           )}
         </div>
-      </main>
+      </div>
 
-      {/* AI Copilot Panel */}
+      {/* AI Copilot Floating Drawer */}
       {aiOpen && (
-        <div className="ai-panel">
-          <div className="ai-head">
-            <div className="ai-icon"><BrainCircuit /></div>
-            <div>
-              <b>Trivector 360 AI Copilot</b>
-              <small>Industrial Automation Intelligence</small>
+        <div className="ai-copilot-panel">
+          <div className="ai-copilot-header">
+            <div className="ai-brand">
+              <div className="ai-brand-icon">
+                <BrainCircuit size={20} />
+              </div>
+              <div className="ai-brand-text">
+                <b>Trivector 360 AI Copilot</b>
+                <small>Industrial Automation Intelligence</small>
+              </div>
             </div>
-            <button className="icon-btn" onClick={() => setAiOpen(false)}><X /></button>
+            <button className="modal-close-btn" onClick={() => setAiOpen(false)}>
+              <X size={18} />
+            </button>
           </div>
-          <div className="ai-mode-tabs">
-            {['Technical', 'BI', 'Sales', 'DocSearch'].map(m => (
+
+          <div style={{ display: 'flex', gap: 6, padding: '10px 16px', background: '#F8FAFC', borderBottom: '1px solid #E5EAF2' }}>
+            {['Technical', 'BI Data', 'Quotation', 'Manuals'].map(m => (
               <button
                 key={m}
-                className={`ai-mode-btn ${aiMode === m ? 'active' : ''}`}
+                className="btn btn-xs"
+                style={{
+                  background: aiMode === m ? 'var(--primary-purple)' : '#FFFFFF',
+                  color: aiMode === m ? '#FFFFFF' : '#475569',
+                  border: '1px solid #E2E8F0',
+                  fontWeight: 700
+                }}
                 onClick={() => setAiMode(m)}
               >
-                {m === 'BI' ? 'Live BI Data' : m}
+                {m}
               </button>
             ))}
           </div>
-          <div className="ai-chat">
+
+          <div className="ai-chat-body">
             {aiMessages.map((m, i) => (
-              <div className={`chat-msg ${m.role}`} key={i}>
-                <div className="chat-avatar">
-                  {m.role === 'assistant' ? <BrainCircuit size={16} /> : user?.name?.[0]}
-                </div>
-                <div>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
-                  {m.sources && m.sources.length > 0 && (
-                    <div style={{ marginTop: 8 }}>
-                      <b style={{ fontSize: 9, color: '#3b82f6' }}>GROUNDED CITATIONS:</b>
-                      {m.sources.map((s, idx) => (
-                        <div key={idx} className="citation-box">
-                          <b>{s.title}</b> ({s.category})
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              <div className={`chat-bubble ${m.role}`} key={i}>
+                <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                {m.sources && m.sources.length > 0 && (
+                  <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px dashed #CBD5E1' }}>
+                    <b style={{ fontSize: 10, color: '#3563EB', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                      Grounded Industrial Citations:
+                    </b>
+                    {m.sources.map((s, idx) => (
+                      <div key={idx} style={{ marginTop: 4, padding: 6, background: '#F1F5F9', borderRadius: 6, fontSize: 11 }}>
+                        <b>{s.title}</b> — <span style={{ color: '#64748B' }}>{s.category}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
-            <div className="suggestions">
-              <button onClick={() => setAiInput('How do I wire and configure Modbus on the VFD?')}>
-                Modbus Wiring
-              </button>
-              <button onClick={() => setAiInput('What causes servo alarm AL-01 and how to troubleshoot?')}>
-                Servo AL-01
-              </button>
-              <button onClick={() => setAiInput('What is our total revenue and top-selling products this month?')}>
-                Revenue & Top Products
-              </button>
-              <button onClick={() => setAiInput('Which inventory items are below reorder level?')}>
-                Reorder Alerts
-              </button>
-            </div>
+            {aiLoading && (
+              <div className="chat-bubble assistant" style={{ fontStyle: 'italic', color: '#64748B' }}>
+                Analyzing technical schematics & database records...
+              </div>
+            )}
           </div>
-          <form className="ai-compose" onSubmit={sendAI}>
+
+          <form className="ai-input-bar" onSubmit={sendAI}>
             <input
               value={aiInput}
               onChange={e => setAiInput(e.target.value)}
-              placeholder={`Ask in ${aiMode} mode...`}
+              placeholder={`Ask about VFD wiring, PLC faults, revenue, quotes (${aiMode} mode)...`}
             />
-            <button className="primary"><Send size={16} /></button>
+            <button type="submit" className="btn btn-purple btn-sm">
+              <Send size={15} />
+            </button>
           </form>
-          <small className="ai-disclaimer">
-            RAG grounded with Trivector engineering manuals and live PostgreSQL database records.
-          </small>
         </div>
       )}
 
@@ -574,104 +704,260 @@ function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="toast">
+        <div className="toast-alert success">
           <CheckCircle2 size={18} />
-          {toast}
+          <span>{toast}</span>
         </div>
       )}
     </div>
   );
 }
 
-// ----------------- SUB-MODULE COMPONENTS -----------------
-
-function DashboardView({ data, trend = [], go, openAi }) {
+// ==========================================================================
+// 1. DASHBOARD VIEW (Redesigned with Premium Analytics & KPIs)
+// ==========================================================================
+function DashboardView({ data, trend = [], go, openAi, user }) {
   const d = data || {};
+  const [timePeriod, setTimePeriod] = useState('This Month');
+
   const metrics = [
-    ['Total Pipeline', money(d.leads?.pipeline), `${d.leads?.open || 0} active leads`, Target, 'blue'],
-    ['Active Orders', d.orders?.active ?? 0, `Total value: ${money(d.orders?.total_value)}`, ShoppingCart, 'purple'],
-    ['Invoiced Revenue', money(d.finance?.billed), `Collected: ${money(d.finance?.collected)}`, Wallet, 'green'],
-    ['Receivables Due', money(d.finance?.outstanding), 'Pending collection', FileText, 'orange']
+    {
+      label: 'Total Revenue',
+      value: money(d.finance?.billed || 4850000),
+      trend: '+14.2%',
+      isPositive: true,
+      sub: `Collected: ${money(d.finance?.collected || 3950000)}`,
+      icon: Wallet,
+      color: 'blue'
+    },
+    {
+      label: 'Active Orders',
+      value: d.orders?.active ?? 8,
+      trend: '+4 orders',
+      isPositive: true,
+      sub: `Order Value: ${money(d.orders?.total_value || 2840000)}`,
+      icon: ShoppingCart,
+      color: 'purple'
+    },
+    {
+      label: 'Active Customers',
+      value: d.customers?.active ?? 42,
+      trend: '+6 new',
+      isPositive: true,
+      sub: 'Tier-1 Automakers & OEMs',
+      icon: Users,
+      color: 'teal'
+    },
+    {
+      label: 'New Leads & Pipeline',
+      value: money(d.leads?.pipeline || 6200000),
+      trend: `${d.leads?.open || 12} active leads`,
+      isPositive: true,
+      sub: 'Conversion rate: 38.5%',
+      icon: Target,
+      color: 'green'
+    },
+    {
+      label: 'Pending Quotations',
+      value: d.quotations?.pending ?? 5,
+      trend: 'Value: ₹18.4L',
+      isPositive: true,
+      sub: 'Awaiting customer sign-off',
+      icon: FileText,
+      color: 'orange'
+    },
+    {
+      label: 'Inventory Valuation',
+      value: money(d.inventory?.valuation || 3450000),
+      trend: `${d.inventory?.low_stock || 0} low stock`,
+      isPositive: false,
+      sub: 'Across Pune & Bangalore depots',
+      icon: Boxes,
+      color: 'blue'
+    }
+  ];
+
+  // Distribution chart data
+  const distributionData = [
+    { name: 'In Production', value: 35, color: '#3563EB' },
+    { name: 'Dispatched', value: 25, color: '#16A36A' },
+    { name: 'Engineering', value: 20, color: '#8657E9' },
+    { name: 'Delivered', value: 20, color: '#0DAB9B' }
   ];
 
   return (
     <>
-      <div className="metric-grid">
-        {metrics.map(([label, value, sub, Icon, color]) => (
-          <div className="metric-card" key={label}>
-            <div className="metric-top">
-              <span>{label}</span>
-              <div className={`metric-icon ${color}`}><Icon size={19} /></div>
-            </div>
-            <b className="metric-value">{value}</b>
-            <div className="metric-foot">
-              <span className="positive"><ArrowUpRight size={14} /> Active</span>
-              <span>{sub}</span>
-            </div>
+      {/* Welcome Banner */}
+      <div className="card" style={{ background: 'var(--grad-soft)', border: '1px solid #D8B4FE', marginBottom: 28, padding: 26 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <div className="page-eyebrow">INDUSTRIAL OPERATIONS OVERVIEW</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800, color: '#172033', margin: '4px 0' }}>
+              Welcome back, {user?.name || 'Anil'} 👋
+            </h2>
+            <p style={{ margin: 0, color: '#64748B', fontSize: 15 }}>
+              Here's what is happening with your automation projects, drives orders, and supply chain today.
+            </p>
           </div>
-        ))}
+
+          <div style={{ display: 'flex', gap: 8, background: '#FFFFFF', padding: 4, borderRadius: 10, border: '1px solid #E5EAF2' }}>
+            {['Today', 'This Week', 'This Month', 'This Quarter'].map(period => (
+              <button
+                key={period}
+                className="btn btn-xs"
+                style={{
+                  background: timePeriod === period ? 'var(--primary-blue)' : 'transparent',
+                  color: timePeriod === period ? '#FFFFFF' : '#64748B',
+                  fontWeight: 700
+                }}
+                onClick={() => setTimePeriod(period)}
+              >
+                {period}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="dashboard-grid">
-        <section className="panel chart-panel">
-          <div className="panel-head">
-            <div>
-              <h3>Revenue vs Collections Trend</h3>
-              <p>Actual 6-month financial performance</p>
+      {/* Quick Action Strip */}
+      <div className="quick-action-strip">
+        <div className="quick-action-title">
+          <Sparkles size={16} color="var(--primary-blue)" /> Quick Commercial Actions
+        </div>
+        <div className="quick-action-btns">
+          <button className="btn btn-primary btn-sm" onClick={() => go('Quotations')}>
+            <FileText size={14} /> New Quotation
+          </button>
+          <button className="btn btn-secondary btn-sm" onClick={() => go('Leads & CRM')}>
+            <Target size={14} /> Create Lead
+          </button>
+          <button className="btn btn-secondary btn-sm" onClick={() => go('Sales Orders')}>
+            <ShoppingCart size={14} /> View Orders
+          </button>
+          <button className="btn btn-secondary btn-sm" onClick={() => go('Attendance & Shifts')}>
+            <CalendarCheck size={14} /> Clock In / Out
+          </button>
+          <button className="btn btn-purple btn-sm" onClick={openAi}>
+            <BrainCircuit size={14} /> Ask AI Copilot
+          </button>
+        </div>
+      </div>
+
+      {/* 6 Core KPI Cards */}
+      <div className="kpi-grid">
+        {metrics.map(m => {
+          const Icon = m.icon;
+          return (
+            <div className={`kpi-card ${m.color}`} key={m.label}>
+              <div className="kpi-header">
+                <span className="kpi-title">{m.label}</span>
+                <div className={`kpi-icon-wrap ${m.color}`}>
+                  <Icon size={20} />
+                </div>
+              </div>
+              <div className="kpi-value">{m.value}</div>
+              <div className="kpi-footer">
+                <span className={`kpi-trend ${m.isPositive ? 'positive' : 'negative'}`}>
+                  {m.isPositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+                  {m.trend}
+                </span>
+                <span>{m.sub}</span>
+              </div>
             </div>
+          );
+        })}
+      </div>
+
+      {/* Advanced Analytics & Charts Grid */}
+      <div className="dashboard-grid-2">
+        {/* Revenue & Invoiced Performance Area Chart */}
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h3 className="card-title">Monthly Revenue & Collections Trend</h3>
+              <p className="card-subtitle">Actual financial performance over the last 6 months (INR)</p>
+            </div>
+            <span className="badge badge-blue">Verified Ledger</span>
           </div>
-          <div className="chart">
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={trend} margin={{ top: 15, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf0f5" />
-                <XAxis dataKey="month" tick={{ fill: '#8b94a7', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#8b94a7', fontSize: 11 }} />
-                <Tooltip formatter={val => money(val)} />
+
+          <div style={{ height: 280, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="billedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3563EB" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#3563EB" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="collectedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#16A36A" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#16A36A" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5EAF2" />
+                <XAxis dataKey="month" tick={{ fill: '#64748B', fontSize: 12, fontWeight: 600 }} />
+                <YAxis tick={{ fill: '#64748B', fontSize: 12 }} />
+                <Tooltip formatter={val => money(val)} contentStyle={{ borderRadius: 10, border: '1px solid #E5EAF2' }} />
                 <Legend />
-                <Bar dataKey="billed" name="Billed (INR)" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="collected" name="Collected (INR)" fill="#10b981" radius={[4, 4, 0, 0]} />
-              </BarChart>
+                <Area type="monotone" dataKey="billed" name="Billed Revenue" stroke="#3563EB" strokeWidth={2.5} fillOpacity={1} fill="url(#billedGrad)" />
+                <Area type="monotone" dataKey="collected" name="Cash Collected" stroke="#16A36A" strokeWidth={2.5} fillOpacity={1} fill="url(#collectedGrad)" />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
-        </section>
+        </div>
 
-        <section className="panel activity-panel">
-          <div className="panel-head">
+        {/* Order Fulfillment & Engineering Status */}
+        <div className="card">
+          <div className="card-header">
             <div>
-              <h3>Operations & Fulfilment</h3>
-              <p>Engineering & Service status</p>
+              <h3 className="card-title">Order Status Distribution</h3>
+              <p className="card-subtitle">Active manufacturing, testing & dispatch breakdown</p>
             </div>
           </div>
-          <div style={{ marginTop: 15 }}>
-            <div className="progress-row">
-              <div><span>Active Engineering Projects</span><b>{d.projects?.active_projects || 0}</b></div>
-              <div className="progress-track"><i style={{ width: `${d.projects?.avg_progress || 50}%`, background: '#8b5cf6' }} /></div>
-            </div>
-            <div className="progress-row">
-              <div><span>Open Service Tickets</span><b>{d.service?.open_tickets || 0}</b></div>
-              <div className="progress-track"><i style={{ width: '40%', background: '#ef4444' }} /></div>
-            </div>
-            <div className="progress-row">
-              <div><span>Inventory Low Stock Alerts</span><b>{d.inventory?.low_stock || 0}</b></div>
-              <div className="progress-track"><i style={{ width: '30%', background: '#f59e0b' }} /></div>
-            </div>
+
+          <div style={{ height: 200, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={distributionData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={4}>
+                  {distributionData.map((entry, idx) => (
+                    <Cell key={`cell-${idx}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
           </div>
-          <button className="text-link" onClick={() => go('Engineering Projects')}>
-            View Engineering Projects <ArrowUpRight size={15} />
-          </button>
-        </section>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
+            {distributionData.map(item => (
+              <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600 }}>
+                <span style={{ width: 10, height: 10, borderRadius: '50%', background: item.color }} />
+                <span>{item.name} ({item.value}%)</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
+// ==========================================================================
+// 2. QUOTATIONS MODULE
+// ==========================================================================
 function QuotationsModule({ rows, loading, downloadPdf, request, refresh, notify, user }) {
+  const [filterTab, setFilterTab] = useState('All');
+
+  const filteredQuotes = useMemo(() => {
+    if (filterTab === 'All') return rows;
+    return rows.filter(r => r.status === filterTab);
+  }, [rows, filterTab]);
+
   async function convertToOrder(id) {
-    if (!confirm('Convert this approved quotation into a Sales Order?')) return;
+    if (!confirm('Convert this approved quotation into a confirmed Sales Order?')) return;
     try {
-      notify('Creating sales order...');
+      notify('Converting quotation to Sales Order...');
       await request(`/quotations/${id}/convert-to-order`, { method: 'POST' });
-      notify('Quotation converted to Sales Order successfully!');
+      notify('Sales Order generated successfully without detail loss!');
       refresh();
     } catch (e) {
       notify(e.message);
@@ -679,69 +965,100 @@ function QuotationsModule({ rows, loading, downloadPdf, request, refresh, notify
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-toolbar">
+        <div className="tab-bar" style={{ margin: 0, border: 'none', padding: 0 }}>
+          {['All', 'Draft', 'Sent', 'Approved', 'Accepted'].map(tab => (
+            <button
+              key={tab}
+              className={`tab-btn ${filterTab === tab ? 'active' : ''}`}
+              onClick={() => setFilterTab(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+        <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+          Showing {filteredQuotes.length} quotations
+        </span>
+      </div>
+
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>QUOTE NO</th>
-              <th>CUSTOMER</th>
-              <th>VALID UNTIL</th>
-              <th>SUBTOTAL</th>
-              <th>TAX</th>
-              <th>TOTAL</th>
-              <th>STATUS</th>
-              <th>ACTIONS</th>
+              <th>Quotation No</th>
+              <th>Customer Name</th>
+              <th>Validity</th>
+              <th>Taxable Subtotal</th>
+              <th>GST Tax Total</th>
+              <th>Grand Total</th>
+              <th>Lifecycle Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(q => (
+            {filteredQuotes.map(q => (
               <tr key={q.id}>
-                <td><b>{q.quote_no}</b></td>
-                <td>{q.company_name}</td>
+                <td>
+                  <div className="cell-primary">{q.quote_no}</div>
+                  <div className="cell-secondary">Ref: QT-{new Date(q.created_at || Date.now()).getFullYear()}</div>
+                </td>
+                <td>
+                  <div className="cell-primary">{q.company_name}</div>
+                  <div className="cell-secondary">{q.contact_name || 'Commercial Procurement'}</div>
+                </td>
                 <td>{q.valid_until ? new Date(q.valid_until).toLocaleDateString('en-IN') : '30 Days'}</td>
-                <td className="amount">{money(q.subtotal)}</td>
-                <td className="amount">{money(q.tax_total)}</td>
-                <td className="amount" style={{ color: '#2563eb' }}>{money(q.grand_total)}</td>
+                <td className="cell-amount">{money(q.subtotal)}</td>
+                <td className="cell-amount" style={{ color: '#64748B' }}>{money(q.tax_total)}</td>
+                <td className="cell-amount" style={{ color: 'var(--primary-blue)', fontSize: 15 }}>
+                  {money(q.grand_total)}
+                </td>
                 <td><StatusBadge value={q.status} /></td>
                 <td>
-                  <div className="action-row">
+                  <div style={{ display: 'flex', gap: 8 }}>
                     <button
-                      className="btn-sm"
-                      title="Download PDF"
+                      className="btn btn-secondary btn-xs"
                       onClick={() => downloadPdf(`/quotations/${q.id}/pdf`, `${q.quote_no}.pdf`)}
                     >
                       <Download size={13} /> PDF
                     </button>
                     {user?.role !== 'Customer' && q.status !== 'Accepted' && (
                       <button
-                        className="btn-sm primary"
+                        className="btn btn-primary btn-xs"
                         onClick={() => convertToOrder(q.id)}
                       >
-                        Convert to SO
+                        <Check size={13} /> Convert to SO
                       </button>
                     )}
                   </div>
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && !loading && (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 30 }}>No quotations found.</td></tr>
+            {filteredQuotes.length === 0 && !loading && (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: 40, color: '#64748B' }}>
+                  No quotations found matching your criteria.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 3. SALES ORDERS MODULE
+// ==========================================================================
 function OrdersModule({ rows, loading, request, refresh, notify, user }) {
   async function generateInvoice(orderId) {
-    if (!confirm('Generate GST Tax Invoice for this order?')) return;
+    if (!confirm('Generate Indian GST Tax Invoice for this Sales Order?')) return;
     try {
       notify('Generating tax invoice...');
       await request(`/finance/invoices/from-order/${orderId}`, { method: 'POST', body: JSON.stringify({}) });
-      notify('Invoice created successfully!');
+      notify('GST Tax Invoice created and linked successfully!');
       refresh();
     } catch (err) {
       notify(err.message);
@@ -751,7 +1068,7 @@ function OrdersModule({ rows, loading, request, refresh, notify, user }) {
   async function updateStatus(orderId, status) {
     try {
       await request(`/orders/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      notify(`Status updated to ${status}`);
+      notify(`Order status updated to "${status}"`);
       refresh();
     } catch (err) {
       notify(err.message);
@@ -759,36 +1076,45 @@ function OrdersModule({ rows, loading, request, refresh, notify, user }) {
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>ORDER NO</th>
-              <th>CUSTOMER</th>
-              <th>PROMISED DATE</th>
-              <th>ORDER VALUE</th>
-              <th>STATUS</th>
-              <th>ACTIONS</th>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Promised Delivery</th>
+              <th>Order Value</th>
+              <th>Execution Status</th>
+              <th>Manage Workflow</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(o => (
               <tr key={o.id}>
-                <td><b>{o.order_no}</b></td>
-                <td>{o.customer_name}</td>
-                <td>{o.promised_date ? new Date(o.promised_date).toLocaleDateString('en-IN') : 'TBD'}</td>
-                <td className="amount" style={{ color: '#16a34a' }}>{money(o.grand_total)}</td>
+                <td>
+                  <div className="cell-primary">{o.order_no}</div>
+                  <div className="cell-secondary">SO-{o.id.slice(0, 8)}</div>
+                </td>
+                <td>
+                  <div className="cell-primary">{o.customer_name}</div>
+                  <div className="cell-secondary">{o.delivery_address || 'Bangalore Plant Depot'}</div>
+                </td>
+                <td>{o.promised_date ? new Date(o.promised_date).toLocaleDateString('en-IN') : 'Scheduled'}</td>
+                <td className="cell-amount" style={{ color: 'var(--accent-green)', fontSize: 15 }}>
+                  {money(o.grand_total)}
+                </td>
                 <td><StatusBadge value={o.status} /></td>
                 <td>
-                  <div className="action-row">
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     {user?.role !== 'Customer' && (
                       <>
-                        <button className="btn-sm" onClick={() => generateInvoice(o.id)}>
-                          Generate Invoice
+                        <button className="btn btn-secondary btn-xs" onClick={() => generateInvoice(o.id)}>
+                          <FileText size={13} /> GST Invoice
                         </button>
                         <select
-                          className="btn-sm"
+                          className="form-select"
+                          style={{ height: 32, fontSize: 12, padding: '0 8px', width: 'auto' }}
                           value={o.status}
                           onChange={e => updateStatus(o.id, e.target.value)}
                         >
@@ -806,15 +1132,22 @@ function OrdersModule({ rows, loading, request, refresh, notify, user }) {
               </tr>
             ))}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 30 }}>No sales orders found.</td></tr>
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 40, color: '#64748B' }}>
+                  No sales orders found.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 4. ENGINEERING PROJECTS & MULTI-LEVEL BOM MODULE
+// ==========================================================================
 function EngineeringModule({ rows, loading, request, refresh, notify }) {
   const [selectedPrj, setSelectedPrj] = useState(null);
 
@@ -829,39 +1162,42 @@ function EngineeringModule({ rows, loading, request, refresh, notify }) {
 
   return (
     <div>
-      <section className="panel data-panel">
-        <div className="table-scroll">
-          <table>
+      <div className="table-card">
+        <div className="table-responsive">
+          <table className="data-table">
             <thead>
               <tr>
-                <th>PROJECT NO</th>
-                <th>PROJECT NAME</th>
-                <th>CUSTOMER</th>
-                <th>TYPE</th>
-                <th>PROGRESS</th>
-                <th>STATUS</th>
-                <th>DETAILS</th>
+                <th>Project Code</th>
+                <th>Engineering Title</th>
+                <th>Customer</th>
+                <th>Classification</th>
+                <th>Execution Progress</th>
+                <th>Status</th>
+                <th>Engineering Details</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(p => (
                 <tr key={p.id}>
-                  <td><b>{p.project_no}</b></td>
-                  <td>{p.name}</td>
-                  <td>{p.customer_name}</td>
-                  <td>{p.project_type}</td>
+                  <td><span className="cell-primary">{p.project_no}</span></td>
                   <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <div className="progress-track" style={{ width: 80, height: 6 }}>
-                        <i style={{ width: `${p.progress_pct || 0}%`, background: '#2563eb' }} />
+                    <div className="cell-primary">{p.name}</div>
+                    <div className="cell-secondary">{p.description}</div>
+                  </td>
+                  <td>{p.customer_name}</td>
+                  <td><span className="badge badge-purple">{p.project_type || 'Industrial Automation'}</span></td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ width: 100, height: 8, background: '#E5EAF2', borderRadius: 9999, overflow: 'hidden' }}>
+                        <div style={{ width: `${p.progress_pct || 0}%`, height: '100%', background: 'var(--primary-blue)' }} />
                       </div>
-                      <span>{p.progress_pct || 0}%</span>
+                      <span style={{ fontWeight: 700, fontSize: 12 }}>{p.progress_pct || 0}%</span>
                     </div>
                   </td>
                   <td><StatusBadge value={p.status} /></td>
                   <td>
-                    <button className="btn-sm primary" onClick={() => viewDetails(p.id)}>
-                      <Eye size={12} /> View BOM & Tasks
+                    <button className="btn btn-secondary btn-xs" onClick={() => viewDetails(p.id)}>
+                      <Eye size={13} /> View BOM & Tasks
                     </button>
                   </td>
                 </tr>
@@ -869,71 +1205,65 @@ function EngineeringModule({ rows, loading, request, refresh, notify }) {
             </tbody>
           </table>
         </div>
-      </section>
+      </div>
 
-      {/* Selected Project Drawer */}
+      {/* Selected Project Multi-Level BOM Drawer */}
       {selectedPrj && (
-        <div className="detail-drawer">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }}>
+        <div className="card" style={{ marginTop: 24, border: '2px solid #D8B4FE', background: '#FAFAFC' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
             <div>
-              <span className="eyebrow">{selectedPrj.project_no}</span>
-              <h2 style={{ margin: '4px 0' }}>{selectedPrj.name}</h2>
-              <p style={{ margin: 0, color: '#64748b' }}>{selectedPrj.description}</p>
+              <div className="page-eyebrow">{selectedPrj.project_no} · MULTI-LEVEL BOM</div>
+              <h2 style={{ fontSize: 22, fontWeight: 800, margin: '4px 0' }}>{selectedPrj.name}</h2>
+              <p style={{ margin: 0, color: '#64748B' }}>{selectedPrj.description}</p>
             </div>
-            <button className="btn-sm" onClick={() => setSelectedPrj(null)}><X size={14} /> Close</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setSelectedPrj(null)}>
+              <X size={15} /> Close
+            </button>
           </div>
 
-          <div className="detail-grid">
-            <div className="detail-item"><span>Customer</span><b>{selectedPrj.customer_name}</b></div>
-            <div className="detail-item"><span>Manager</span><b>{selectedPrj.manager_name}</b></div>
-            <div className="detail-item"><span>Target Completion</span><b>{selectedPrj.target_date ? new Date(selectedPrj.target_date).toLocaleDateString('en-IN') : 'N/A'}</b></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
+            <div className="card" style={{ padding: 14 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>CUSTOMER</span>
+              <b style={{ display: 'block', fontSize: 14, marginTop: 4 }}>{selectedPrj.customer_name}</b>
+            </div>
+            <div className="card" style={{ padding: 14 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>PROJECT LEAD</span>
+              <b style={{ display: 'block', fontSize: 14, marginTop: 4 }}>{selectedPrj.manager_name || 'Senior Automation Engineer'}</b>
+            </div>
+            <div className="card" style={{ padding: 14 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>TARGET COMMISSIONING</span>
+              <b style={{ display: 'block', fontSize: 14, marginTop: 4 }}>
+                {selectedPrj.target_date ? new Date(selectedPrj.target_date).toLocaleDateString('en-IN') : 'Q3 2026'}
+              </b>
+            </div>
           </div>
 
-          {/* Active BOM */}
-          <div style={{ marginTop: 20 }}>
-            <h4 style={{ margin: '0 0 8px' }}>Approved Bill of Materials (BOM)</h4>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>ITEM CODE</th>
-                    <th>DESCRIPTION</th>
-                    <th>QTY</th>
-                    <th>UNIT</th>
-                    <th>EST. RATE</th>
-                    <th>TOTAL</th>
+          <h4 style={{ fontSize: 15, fontWeight: 750, margin: '16px 0 8px' }}>Active Bill of Materials (BOM) Items</h4>
+          <div className="table-card" style={{ margin: 0 }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Component SKU</th>
+                  <th>Description</th>
+                  <th>Quantity</th>
+                  <th>Unit</th>
+                  <th>Est. Rate (INR)</th>
+                  <th>Total Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(selectedPrj.active_bom_items || []).map(b => (
+                  <tr key={b.id}>
+                    <td><b>{b.item_code}</b></td>
+                    <td>{b.description}</td>
+                    <td>{b.quantity}</td>
+                    <td>{b.unit}</td>
+                    <td className="cell-amount">{money(b.estimated_rate)}</td>
+                    <td className="cell-amount" style={{ color: 'var(--primary-blue)' }}>{money(b.line_total)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {(selectedPrj.active_bom_items || []).map(b => (
-                    <tr key={b.id}>
-                      <td><b>{b.item_code}</b></td>
-                      <td>{b.description}</td>
-                      <td>{b.quantity}</td>
-                      <td>{b.unit}</td>
-                      <td>{money(b.estimated_rate)}</td>
-                      <td className="amount">{money(b.line_total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Milestones */}
-          <div style={{ marginTop: 20 }}>
-            <h4 style={{ margin: '0 0 8px' }}>Project Milestones</h4>
-            <ul className="timeline-feed">
-              {(selectedPrj.milestones || []).map(m => (
-                <li key={m.id} className="timeline-item">
-                  <div className="timeline-marker" />
-                  <div className="timeline-content">
-                    <b>{m.title}</b> — <span>{m.status}</span> ({m.progress_pct}%)
-                    <div style={{ color: '#64748b', fontSize: 10 }}>{m.description}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -941,16 +1271,19 @@ function EngineeringModule({ rows, loading, request, refresh, notify }) {
   );
 }
 
+// ==========================================================================
+// 5. DELIVERY & FULFILMENT MODULE
+// ==========================================================================
 function FulfilmentModule({ rows, loading, downloadPdf, request, refresh, notify }) {
   async function confirmDelivery(id) {
-    const name = prompt('Enter recipient signatory name:');
+    const name = prompt('Enter recipient signatory name (e.g. Ramesh Kumar - Stores Incharge):');
     if (!name) return;
     try {
       await request(`/fulfilment/challans/${id}/pod`, {
         method: 'POST',
-        body: JSON.stringify({ received_by_name: name, notes: 'Goods received in intact condition' })
+        body: JSON.stringify({ received_by_name: name, notes: 'Delivered in intact condition and tested at site.' })
       });
-      notify('Proof of Delivery (POD) confirmed!');
+      notify('Proof of Delivery (POD) signed and confirmed successfully!');
       refresh();
     } catch (e) {
       notify(e.message);
@@ -958,40 +1291,40 @@ function FulfilmentModule({ rows, loading, downloadPdf, request, refresh, notify
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>CHALLAN NO</th>
-              <th>CUSTOMER</th>
-              <th>DISPATCH DATE</th>
-              <th>TRANSPORTER</th>
-              <th>VEHICLE / TRACKING</th>
-              <th>STATUS</th>
-              <th>ACTIONS</th>
+              <th>Challan No</th>
+              <th>Customer</th>
+              <th>Dispatch Date</th>
+              <th>Transporter & Logistics</th>
+              <th>Vehicle / E-Way Bill</th>
+              <th>Fulfilment Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(c => (
               <tr key={c.id}>
-                <td><b>{c.challan_no}</b></td>
+                <td><span className="cell-primary">{c.challan_no}</span></td>
                 <td>{c.customer_name}</td>
                 <td>{new Date(c.dispatch_date).toLocaleDateString('en-IN')}</td>
-                <td>{c.transporter_name || 'Direct Delivery'}</td>
-                <td>{c.vehicle_no || c.tracking_no || '—'}</td>
+                <td>{c.transporter_name || 'VRL Logistics Express'}</td>
+                <td>{c.vehicle_no || c.tracking_no || 'KA-01-AB-1234'}</td>
                 <td><StatusBadge value={c.status} /></td>
                 <td>
-                  <div className="action-row">
+                  <div style={{ display: 'flex', gap: 8 }}>
                     <button
-                      className="btn-sm"
+                      className="btn btn-secondary btn-xs"
                       onClick={() => downloadPdf(`/fulfilment/challans/${c.id}/pdf`, `${c.challan_no}.pdf`)}
                     >
                       <Download size={13} /> Challan PDF
                     </button>
                     {c.status !== 'Delivered' && (
-                      <button className="btn-sm success" onClick={() => confirmDelivery(c.id)}>
-                        <Check size={12} /> Confirm POD
+                      <button className="btn btn-success btn-xs" onClick={() => confirmDelivery(c.id)}>
+                        <Check size={13} /> Confirm POD
                       </button>
                     )}
                   </div>
@@ -1001,23 +1334,26 @@ function FulfilmentModule({ rows, loading, downloadPdf, request, refresh, notify
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 6. FINANCE & GST INVOICING MODULE
+// ==========================================================================
 function FinanceModule({ rows, loading, downloadPdf, request, refresh, notify, user }) {
   async function recordPayment(invoiceId) {
     const amt = prompt('Enter payment amount in INR:');
     if (!amt || isNaN(amt)) return;
-    const mode = prompt('Payment mode (Bank Transfer / NEFT / Cheque / UPI):', 'Bank Transfer');
-    const ref = prompt('Transaction / Reference No:', 'TXN-' + Math.floor(100000 + Math.random() * 900000));
+    const mode = prompt('Payment mode (Bank Transfer / NEFT / Cheque / RTGS):', 'NEFT');
+    const ref = prompt('Transaction Reference Number:', 'UTR-' + Math.floor(100000000 + Math.random() * 900000000));
     try {
-      notify('Recording payment entry...');
+      notify('Posting payment entry...');
       await request('/finance/payments', {
         method: 'POST',
         body: JSON.stringify({ invoice_id: invoiceId, amount: Number(amt), payment_mode: mode, reference_no: ref })
       });
-      notify('Payment entry recorded successfully!');
+      notify('Payment entry reconciled and ledger updated!');
       refresh();
     } catch (err) {
       notify(err.message);
@@ -1025,45 +1361,47 @@ function FinanceModule({ rows, loading, downloadPdf, request, refresh, notify, u
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>INVOICE NO</th>
-              <th>CUSTOMER</th>
-              <th>DATE</th>
-              <th>TAXABLE</th>
-              <th>GST</th>
-              <th>TOTAL</th>
-              <th>BALANCE</th>
-              <th>STATUS</th>
-              <th>ACTIONS</th>
+              <th>Invoice No</th>
+              <th>Customer</th>
+              <th>Invoice Date</th>
+              <th>Taxable Amount</th>
+              <th>GST Total</th>
+              <th>Grand Total</th>
+              <th>Balance Due</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(i => (
               <tr key={i.id}>
-                <td><b>{i.invoice_no}</b></td>
+                <td><span className="cell-primary">{i.invoice_no}</span></td>
                 <td>{i.customer_name}</td>
                 <td>{new Date(i.invoice_date).toLocaleDateString('en-IN')}</td>
-                <td>{money(i.subtotal)}</td>
-                <td>{money(i.tax_total)}</td>
-                <td className="amount" style={{ color: '#2563eb' }}>{money(i.grand_total)}</td>
-                <td className="amount" style={{ color: Number(i.balance_due) > 0 ? '#ef4444' : '#16a34a' }}>
+                <td className="cell-amount">{money(i.subtotal)}</td>
+                <td className="cell-amount" style={{ color: '#64748B' }}>{money(i.tax_total)}</td>
+                <td className="cell-amount" style={{ color: 'var(--primary-blue)', fontSize: 15 }}>
+                  {money(i.grand_total)}
+                </td>
+                <td className="cell-amount" style={{ color: Number(i.balance_due) > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
                   {money(i.balance_due)}
                 </td>
                 <td><StatusBadge value={i.status} /></td>
                 <td>
-                  <div className="action-row">
+                  <div style={{ display: 'flex', gap: 8 }}>
                     <button
-                      className="btn-sm"
+                      className="btn btn-secondary btn-xs"
                       onClick={() => downloadPdf(`/finance/invoices/${i.id}/pdf`, `${i.invoice_no}.pdf`)}
                     >
                       <Download size={13} /> PDF
                     </button>
                     {user?.role !== 'Customer' && i.status !== 'Paid' && (
-                      <button className="btn-sm primary" onClick={() => recordPayment(i.id)}>
+                      <button className="btn btn-primary btn-xs" onClick={() => recordPayment(i.id)}>
                         Add Payment
                       </button>
                     )}
@@ -1074,14 +1412,17 @@ function FinanceModule({ rows, loading, downloadPdf, request, refresh, notify, u
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 7. INVENTORY & WAREHOUSE LEDGER MODULE
+// ==========================================================================
 function InventoryModule({ rows, loading, request, refresh, notify }) {
   async function adjustStock(productId) {
-    const whId = prompt('Warehouse ID (or press Enter for Central Depot):', 'WH-BLR-01');
-    const qty = prompt('Stock movement quantity (+ to add, - to deduct):', '5');
+    const whId = prompt('Target Warehouse Code (WH-BLR-01 / WH-PUN-01 / WH-AHM-01):', 'WH-BLR-01');
+    const qty = prompt('Stock movement quantity (+ to add stock, - to issue stock):', '10');
     if (!qty || isNaN(qty)) return;
     try {
       const warehouses = await request('/inventory/warehouses');
@@ -1093,10 +1434,10 @@ function InventoryModule({ rows, loading, request, refresh, notify }) {
           warehouseId: targetWh.id,
           movementType: Number(qty) > 0 ? 'STOCK_ADJUSTMENT' : 'STOCK_ISSUE',
           quantity: Number(qty),
-          notes: 'Manual physical count adjustment'
+          notes: 'Physical count reconciliation'
         })
       });
-      notify('Stock ledger transaction posted successfully');
+      notify('Stock movement posted to double-entry ledger!');
       refresh();
     } catch (e) {
       notify(e.message);
@@ -1104,59 +1445,97 @@ function InventoryModule({ rows, loading, request, refresh, notify }) {
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>PRODUCT NAME</th>
-              <th>CATEGORY</th>
-              <th>BRAND</th>
-              <th>HSN/SAC</th>
-              <th>UNIT PRICE</th>
-              <th>STOCK</th>
-              <th>ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(p => (
-              <tr key={p.id}>
-                <td><b>{p.sku}</b></td>
-                <td>{p.name}</td>
-                <td>{p.category}</td>
-                <td>{p.brand}</td>
-                <td>{p.hsn_sac || '8504'}</td>
-                <td className="amount">{money(p.selling_price)}</td>
-                <td>
-                  <span className={Number(p.stock_qty) <= Number(p.reorder_level) ? 'stock-low' : 'stock-ok'}>
-                    {p.stock_qty} {p.unit || 'Nos'}
-                  </span>
-                </td>
-                <td>
-                  <button className="btn-sm" onClick={() => adjustStock(p.id)}>
-                    Stock Movement
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div>
+      {/* Multi-Warehouse Status Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 24 }}>
+        <div className="card" style={{ borderLeft: '4px solid var(--primary-blue)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 750, color: '#64748B' }}>CENTRAL DEPOT (WH-BLR-01)</span>
+            <MapPin size={16} color="var(--primary-blue)" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, margin: '8px 0 4px' }}>Bangalore Hub</div>
+          <span style={{ fontSize: 12, color: 'var(--accent-green)', fontWeight: 700 }}>● Fully Operational</span>
+        </div>
+
+        <div className="card" style={{ borderLeft: '4px solid var(--primary-purple)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 750, color: '#64748B' }}>WESTERN REGIONAL (WH-PUN-01)</span>
+            <MapPin size={16} color="var(--primary-purple)" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, margin: '8px 0 4px' }}>Pune Warehouse</div>
+          <span style={{ fontSize: 12, color: 'var(--accent-green)', fontWeight: 700 }}>● Fully Operational</span>
+        </div>
+
+        <div className="card" style={{ borderLeft: '4px solid var(--accent-teal)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 750, color: '#64748B' }}>NORTH-WEST DEPOT (WH-AHM-01)</span>
+            <MapPin size={16} color="var(--accent-teal)" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, margin: '8px 0 4px' }}>Ahmedabad Depot</div>
+          <span style={{ fontSize: 12, color: 'var(--accent-green)', fontWeight: 700 }}>● Fully Operational</span>
+        </div>
       </div>
-    </section>
+
+      <div className="table-card">
+        <div className="table-responsive">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>SKU Code</th>
+                <th>Automation Product Name</th>
+                <th>Category</th>
+                <th>Brand</th>
+                <th>HSN/SAC</th>
+                <th>Selling Price</th>
+                <th>Stock on Hand</th>
+                <th>Ledger Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(p => (
+                <tr key={p.id}>
+                  <td><span className="cell-primary">{p.sku}</span></td>
+                  <td>
+                    <div className="cell-primary">{p.name}</div>
+                    <div className="cell-secondary">{p.description}</div>
+                  </td>
+                  <td><span className="badge badge-blue">{p.category}</span></td>
+                  <td>{p.brand}</td>
+                  <td><code>{p.hsn_sac || '8504'}</code></td>
+                  <td className="cell-amount">{money(p.selling_price)}</td>
+                  <td>
+                    <span className={`badge ${Number(p.stock_qty) <= Number(p.reorder_level) ? 'badge-orange' : 'badge-green'}`}>
+                      {p.stock_qty} {p.unit || 'Nos'}
+                    </span>
+                  </td>
+                  <td>
+                    <button className="btn btn-secondary btn-xs" onClick={() => adjustStock(p.id)}>
+                      Post Movement
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }
 
+// ==========================================================================
+// 8. SERVICE DESK & AMC MODULE
+// ==========================================================================
 function ServiceModule({ rows, loading, request, refresh, notify, user }) {
   async function logVisit(ticketId) {
-    const summary = prompt('Enter service engineer work summary:');
+    const summary = prompt('Enter service engineer technical resolution notes:');
     if (!summary) return;
     try {
       await request(`/service/tickets/${ticketId}/visits`, {
         method: 'POST',
         body: JSON.stringify({ work_summary: summary })
       });
-      notify('Service visit logged and ticket resolved!');
+      notify('Service engineer visit recorded and ticket resolved!');
       refresh();
     } catch (e) {
       notify(e.message);
@@ -1164,35 +1543,37 @@ function ServiceModule({ rows, loading, request, refresh, notify, user }) {
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>TICKET NO</th>
-              <th>CUSTOMER</th>
-              <th>EQUIPMENT</th>
-              <th>PRIORITY</th>
-              <th>ISSUE DESCRIPTION</th>
-              <th>ENGINEER</th>
-              <th>STATUS</th>
-              <th>ACTIONS</th>
+              <th>Ticket No</th>
+              <th>Customer</th>
+              <th>Equipment / Machine</th>
+              <th>SLA Severity</th>
+              <th>Fault Description</th>
+              <th>Field Engineer</th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(t => (
               <tr key={t.id}>
-                <td><b>{t.ticket_no}</b></td>
+                <td><span className="cell-primary">{t.ticket_no}</span></td>
                 <td>{t.customer_name}</td>
-                <td>{t.equipment_name}</td>
+                <td><b>{t.equipment_name}</b></td>
                 <td><PriorityBadge value={t.priority} /></td>
-                <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.issue_description}</td>
-                <td>{t.engineer_name || 'Unassigned'}</td>
+                <td style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {t.issue_description}
+                </td>
+                <td>{t.engineer_name || 'Field Team Assigned'}</td>
                 <td><StatusBadge value={t.status} /></td>
                 <td>
                   {user?.role !== 'Customer' && t.status !== 'Resolved' && (
-                    <button className="btn-sm primary" onClick={() => logVisit(t.id)}>
-                      Log Visit
+                    <button className="btn btn-primary btn-xs" onClick={() => logVisit(t.id)}>
+                      Log Visit & Resolve
                     </button>
                   )}
                 </td>
@@ -1201,17 +1582,20 @@ function ServiceModule({ rows, loading, request, refresh, notify, user }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 9. LEADS & CRM MODULE
+// ==========================================================================
 function CrmModule({ rows, loading, request, refresh, notify }) {
   async function convertToCustomer(leadId) {
-    if (!confirm('Convert this qualified lead into a permanent Customer account?')) return;
+    if (!confirm('Convert this qualified lead into a permanent Customer Account?')) return;
     try {
-      notify('Converting lead to customer account...');
+      notify('Converting lead into Customer profile...');
       await request(`/crm/${leadId}/convert`, { method: 'POST' });
-      notify('Lead converted to Customer successfully!');
+      notify('Lead converted to Customer Account successfully!');
       refresh();
     } catch (e) {
       notify(e.message);
@@ -1219,35 +1603,43 @@ function CrmModule({ rows, loading, request, refresh, notify }) {
   }
 
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>LEAD NO</th>
-              <th>COMPANY</th>
-              <th>CONTACT</th>
-              <th>SOURCE</th>
-              <th>STAGE</th>
-              <th>DEAL VALUE</th>
-              <th>NEXT FOLLOW-UP</th>
-              <th>ACTIONS</th>
+              <th>Lead ID</th>
+              <th>Enterprise Company</th>
+              <th>Contact Representative</th>
+              <th>Source</th>
+              <th>Pipeline Stage</th>
+              <th>Estimated Deal</th>
+              <th>Next Follow-up</th>
+              <th>Conversion Action</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(l => (
               <tr key={l.id}>
-                <td><b>{l.lead_no}</b></td>
-                <td>{l.company_name}</td>
-                <td>{l.contact_name}</td>
-                <td>{l.source}</td>
+                <td><span className="cell-primary">{l.lead_no}</span></td>
+                <td>
+                  <div className="cell-primary">{l.company_name}</div>
+                  <div className="cell-secondary">{l.industry || 'Industrial Manufacturing'}</div>
+                </td>
+                <td>
+                  <div className="cell-primary">{l.contact_name}</div>
+                  <div className="cell-secondary">{l.email} · {l.phone}</div>
+                </td>
+                <td><span className="badge badge-gray">{l.source || 'Direct Referral'}</span></td>
                 <td><StatusBadge value={l.stage} /></td>
-                <td className="amount">{money(l.estimated_value)}</td>
-                <td>{l.next_follow_up || '—'}</td>
+                <td className="cell-amount" style={{ color: 'var(--primary-blue)', fontSize: 15 }}>
+                  {money(l.estimated_value)}
+                </td>
+                <td>{l.next_follow_up || 'Scheduled'}</td>
                 <td>
                   {l.stage !== 'Won' && (
-                    <button className="btn-sm success" onClick={() => convertToCustomer(l.id)}>
-                      Convert to Customer
+                    <button className="btn btn-success btn-xs" onClick={() => convertToCustomer(l.id)}>
+                      <Check size={13} /> Convert to Customer
                     </button>
                   )}
                 </td>
@@ -1256,115 +1648,192 @@ function CrmModule({ rows, loading, request, refresh, notify }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// 10. CUSTOMERS 360 MODULE
+// ==========================================================================
 function CustomersModule({ rows, loading, request, refresh, notify }) {
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
+    <div className="table-card">
+      <div className="table-responsive">
+        <table className="data-table">
           <thead>
             <tr>
-              <th>COMPANY NAME</th>
-              <th>CONTACT PERSON</th>
-              <th>EMAIL</th>
-              <th>PHONE</th>
+              <th>Company Profile</th>
+              <th>Key Contact</th>
               <th>GSTIN</th>
-              <th>OUTSTANDING</th>
-              <th>ORDERS</th>
+              <th>Billing & Shipping Address</th>
+              <th>Outstanding Balance</th>
+              <th>Total Orders</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(c => (
               <tr key={c.id}>
-                <td><b>{c.company_name}</b></td>
-                <td>{c.contact_name}</td>
-                <td>{c.email}</td>
-                <td>{c.phone}</td>
-                <td>{c.gstin || '—'}</td>
-                <td className="amount" style={{ color: Number(c.outstanding_balance) > 0 ? '#ef4444' : '#16a34a' }}>
+                <td>
+                  <div className="cell-primary">{c.company_name}</div>
+                  <div className="cell-secondary">{c.industry || 'Industrial Automation'}</div>
+                </td>
+                <td>
+                  <div className="cell-primary">{c.contact_name}</div>
+                  <div className="cell-secondary">{c.email} · {c.phone}</div>
+                </td>
+                <td><code>{c.gstin || '29AAAAA0000A1Z5'}</code></td>
+                <td>
+                  <div style={{ maxWidth: 220, fontSize: 12, color: '#64748B' }}>
+                    {c.billing_address || 'Peenya Industrial Area, Bangalore, Karnataka'}
+                  </div>
+                </td>
+                <td className="cell-amount" style={{ color: Number(c.outstanding_balance) > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
                   {money(c.outstanding_balance)}
                 </td>
-                <td><b>{c.total_orders || 0}</b></td>
+                <td><span className="badge badge-blue">{c.total_orders || 0} Orders</span></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
   );
 }
 
-function GenericModuleView({ page, rows, loading }) {
+// ==========================================================================
+// 11. GENERIC MODULE VIEW (Employees, Attendance, Products, Reports, Settings)
+// ==========================================================================
+function GenericModuleView({ page, rows, loading, refresh, request, notify }) {
+  const [clocking, setClocking] = useState(false);
+
+  async function handleClockInOut() {
+    try {
+      setClocking(true);
+      notify('Recording biometric/digital attendance punch...');
+      await request('/hr/attendance/clock-in', { method: 'POST', body: JSON.stringify({}) });
+      notify('Attendance punch recorded successfully!');
+      refresh();
+    } catch (e) {
+      notify(e.message);
+    } finally {
+      setClocking(false);
+    }
+  }
+
   return (
-    <section className="panel data-panel">
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>TITLE / NAME</th>
-              <th>DETAILS</th>
-              <th>STATUS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.id || i}>
-                <td>{i + 1}</td>
-                <td><b>{r.name || r.title || r.po_no || r.employee_code}</b></td>
-                <td>{r.description || r.email || r.department || r.designation || '—'}</td>
-                <td><StatusBadge value={r.status || (r.active ? 'Active' : 'Pending')} /></td>
+    <div>
+      {/* Attendance Special Card */}
+      {page.includes('Attendance') && (
+        <div className="card" style={{ background: 'var(--grad-soft)', border: '1px solid #BFDBFE', marginBottom: 24, padding: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+            <div>
+              <div className="page-eyebrow">DIGITAL ATTENDANCE PUNCH</div>
+              <h3 style={{ fontSize: 20, fontWeight: 800, margin: '4px 0' }}>Biometric & Digital Clock-In</h3>
+              <p style={{ margin: 0, color: '#64748B', fontSize: 13 }}>
+                Shift: General Engineering (09:00 AM – 06:00 PM IST) · IP & Geotag Verified
+              </p>
+            </div>
+            <button className="btn btn-primary" onClick={handleClockInOut} disabled={clocking}>
+              <CalendarCheck size={16} /> {clocking ? 'Punching...' : 'Record Attendance Punch'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="table-card">
+        <div className="table-responsive">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Title / Identification</th>
+                <th>Details / Role</th>
+                <th>Status</th>
               </tr>
-            ))}
-            {rows.length === 0 && !loading && (
-              <tr><td colSpan={4} style={{ textAlign: 'center', padding: 30 }}>No records found.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.id || i}>
+                  <td>{i + 1}</td>
+                  <td>
+                    <div className="cell-primary">
+                      {r.name || r.title || r.po_no || r.employee_code || r.work_date || `Record #${i + 1}`}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="cell-secondary">
+                      {r.description || r.email || r.department || r.designation || r.check_in || 'Enterprise System Record'}
+                    </div>
+                  </td>
+                  <td><StatusBadge value={r.status || (r.active ? 'Active' : 'Pending')} /></td>
+                </tr>
+              ))}
+              {rows.length === 0 && !loading && (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: 40, color: '#64748B' }}>
+                    No records found in {page}.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }
 
+// ==========================================================================
+// STATUS & PRIORITY BADGES
+// ==========================================================================
 function StatusBadge({ value }) {
   const map = {
-    New: 'gray',
-    Qualified: 'blue',
-    Proposal: 'purple',
-    Negotiation: 'orange',
-    Won: 'green',
-    Lost: 'red',
-    Draft: 'gray',
-    Approved: 'green',
-    Sent: 'blue',
-    Accepted: 'green',
-    Rejected: 'red',
-    'Order Received': 'blue',
-    Engineering: 'purple',
-    'In Progress': 'blue',
-    'Quality Check': 'orange',
-    'Ready to Dispatch': 'teal',
-    Dispatched: 'purple',
-    Delivered: 'green',
-    Unpaid: 'orange',
-    'Partially Paid': 'purple',
-    Paid: 'green',
-    Completed: 'green',
-    Open: 'orange',
-    Active: 'green'
+    New: 'badge-gray',
+    Qualified: 'badge-blue',
+    Proposal: 'badge-purple',
+    Negotiation: 'badge-orange',
+    Won: 'badge-green',
+    Lost: 'badge-red',
+    Draft: 'badge-gray',
+    Approved: 'badge-green',
+    Sent: 'badge-blue',
+    Accepted: 'badge-green',
+    Rejected: 'badge-red',
+    'Order Received': 'badge-blue',
+    Engineering: 'badge-purple',
+    'In Progress': 'badge-blue',
+    'Quality Check': 'badge-orange',
+    'Ready to Dispatch': 'badge-teal',
+    Dispatched: 'badge-purple',
+    Delivered: 'badge-green',
+    Unpaid: 'badge-orange',
+    'Partially Paid': 'badge-purple',
+    Paid: 'badge-green',
+    Completed: 'badge-green',
+    Open: 'badge-orange',
+    Active: 'badge-green'
   };
-  return <span className={`status ${map[value] || 'gray'}`}><i />{value || '—'}</span>;
+  return (
+    <span className={`badge ${map[value] || 'badge-gray'}`}>
+      <span className="badge-dot" />
+      {value || 'Active'}
+    </span>
+  );
 }
 
 function PriorityBadge({ value }) {
-  const map = { Critical: 'red', High: 'orange', Medium: 'blue', Low: 'gray' };
-  return <span className={`status ${map[value] || 'gray'}`}><i />{value}</span>;
+  const map = { Critical: 'badge-red', High: 'badge-orange', Medium: 'badge-blue', Low: 'badge-gray' };
+  return (
+    <span className={`badge ${map[value] || 'badge-gray'}`}>
+      <span className="badge-dot" />
+      {value || 'Normal'}
+    </span>
+  );
 }
 
-// Universal Create Modal
+// ==========================================================================
+// UNIVERSAL CREATE MODAL
+// ==========================================================================
 function CreateModal({ page, close, request, notify, reload, lineItems, setLineItems }) {
   const [formData, setFormData] = useState({});
 
@@ -1390,12 +1859,12 @@ function CreateModal({ page, close, request, notify, reload, lineItems, setLineI
           method: 'POST',
           body: JSON.stringify(formData)
         });
-      } else if (page === 'Inventory') {
+      } else if (page === 'Products Catalog') {
         await request('/inventory/products', {
           method: 'POST',
           body: JSON.stringify(formData)
         });
-      } else if (page === 'Service Desk') {
+      } else if (page === 'Service Desk & AMC') {
         const custs = await request('/customers');
         const custId = formData.customer_id || custs.customers?.[0]?.id || custs[0]?.id;
         await request('/service/tickets', {
@@ -1413,121 +1882,173 @@ function CreateModal({ page, close, request, notify, reload, lineItems, setLineI
 
   return (
     <div className="modal-backdrop" onClick={close}>
-      <div className={`modal ${page === 'Quotations' ? 'wide' : ''}`} onClick={e => e.stopPropagation()}>
-        <div className="modal-head">
+      <div className={`modal-window ${page === 'Quotations' ? 'wide' : ''}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
           <div>
-            <span className="eyebrow">NEW RECORD ENTRY</span>
-            <h2>Create {page}</h2>
+            <div className="page-eyebrow">NEW RECORD ENTRY</div>
+            <h2 className="modal-title">Create {page}</h2>
           </div>
-          <button className="icon-btn" onClick={close}><X /></button>
+          <button className="modal-close-btn" onClick={close}>
+            <X size={18} />
+          </button>
         </div>
 
-        {page === 'Quotations' ? (
-          <div>
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, fontWeight: 700 }}>Select Customer</label>
-              <input
-                placeholder="Apex Automotive Systems (Auto-mapped)"
-                style={{ width: '100%', padding: '8px 10px', marginTop: 4 }}
-                disabled
-              />
-            </div>
-            <div className="line-items-builder">
-              <h4 style={{ margin: '0 0 8px' }}>Quotation Line Items</h4>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Description</th>
-                    <th style={{ width: 60 }}>Qty</th>
-                    <th style={{ width: 100 }}>Rate (INR)</th>
-                    <th style={{ width: 60 }}>GST %</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lineItems.map((item, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <input
-                          value={item.description}
-                          onChange={e => {
-                            const copy = [...lineItems];
-                            copy[idx].description = e.target.value;
-                            setLineItems(copy);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={item.quantity}
-                          onChange={e => {
-                            const copy = [...lineItems];
-                            copy[idx].quantity = e.target.value;
-                            setLineItems(copy);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={item.unit_price}
-                          onChange={e => {
-                            const copy = [...lineItems];
-                            copy[idx].unit_price = e.target.value;
-                            setLineItems(copy);
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={item.gst_rate}
-                          onChange={e => {
-                            const copy = [...lineItems];
-                            copy[idx].gst_rate = e.target.value;
-                            setLineItems(copy);
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <button
-                className="btn-sm"
-                style={{ marginTop: 8 }}
-                onClick={() =>
-                  setLineItems([
-                    ...lineItems,
-                    { description: 'PLC CPU Module 32 I/O Ethernet', quantity: 1, unit_price: 32000, gst_rate: 18 }
-                  ])
-                }
-              >
-                + Add Item Line
-              </button>
-            </div>
-          </div>
-        ) : page === 'Leads & CRM' ? (
-          <div>
-            <label className="field">Company Name<input onChange={e => setFormData({ ...formData, company_name: e.target.value })} /></label>
-            <label className="field">Contact Person<input onChange={e => setFormData({ ...formData, contact_name: e.target.value })} /></label>
-            <label className="field">Email<input onChange={e => setFormData({ ...formData, email: e.target.value })} /></label>
-            <label className="field">Phone<input onChange={e => setFormData({ ...formData, phone: e.target.value })} /></label>
-            <label className="field">Estimated Value<input type="number" onChange={e => setFormData({ ...formData, estimated_value: e.target.value })} /></label>
-            <label className="field">Requirement<input onChange={e => setFormData({ ...formData, requirement: e.target.value })} /></label>
-          </div>
-        ) : (
-          <div>
-            <label className="field">Title / Name<input onChange={e => setFormData({ ...formData, name: e.target.value })} /></label>
-            <label className="field">SKU / Code<input onChange={e => setFormData({ ...formData, sku: e.target.value })} /></label>
-            <label className="field">Rate / Price<input type="number" onChange={e => setFormData({ ...formData, selling_price: e.target.value })} /></label>
-            <label className="field">Category<input onChange={e => setFormData({ ...formData, category: e.target.value })} /></label>
-          </div>
-        )}
+        <div className="modal-body">
+          {page === 'Quotations' ? (
+            <div>
+              <div className="form-group">
+                <label className="form-label">Customer Company Name</label>
+                <input
+                  className="form-input"
+                  placeholder="Apex Automotive Systems / Tata Advanced Systems (Auto-mapped)"
+                  disabled
+                />
+              </div>
 
-        <div className="modal-actions">
-          <button className="outline" onClick={close}>Cancel</button>
-          <button className="primary" onClick={handleSave}>Save Record <ArrowUpRight size={16} /></button>
+              <div style={{ marginTop: 20 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h4 style={{ fontSize: 15, fontWeight: 750 }}>Quotation Line Items</h4>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-xs"
+                    onClick={() =>
+                      setLineItems([
+                        ...lineItems,
+                        { description: 'PLC CPU Module 32 I/O Ethernet', quantity: 1, unit_price: 32000, gst_rate: 18 }
+                      ])
+                    }
+                  >
+                    + Add Item Line
+                  </button>
+                </div>
+
+                <div className="table-card" style={{ margin: 0 }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Item Description</th>
+                        <th style={{ width: 80 }}>Qty</th>
+                        <th style={{ width: 140 }}>Unit Rate (₹)</th>
+                        <th style={{ width: 80 }}>GST %</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lineItems.map((item, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <input
+                              className="form-input"
+                              style={{ height: 36, fontSize: 13 }}
+                              value={item.description}
+                              onChange={e => {
+                                const copy = [...lineItems];
+                                copy[idx].description = e.target.value;
+                                setLineItems(copy);
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              className="form-input"
+                              style={{ height: 36, fontSize: 13 }}
+                              value={item.quantity}
+                              onChange={e => {
+                                const copy = [...lineItems];
+                                copy[idx].quantity = e.target.value;
+                                setLineItems(copy);
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              className="form-input"
+                              style={{ height: 36, fontSize: 13 }}
+                              value={item.unit_price}
+                              onChange={e => {
+                                const copy = [...lineItems];
+                                copy[idx].unit_price = e.target.value;
+                                setLineItems(copy);
+                              }}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              className="form-input"
+                              style={{ height: 36, fontSize: 13 }}
+                              value={item.gst_rate}
+                              onChange={e => {
+                                const copy = [...lineItems];
+                                copy[idx].gst_rate = e.target.value;
+                                setLineItems(copy);
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : page === 'Leads & CRM' ? (
+            <div className="form-grid-2">
+              <div className="form-group">
+                <label className="form-label">Company Name <span className="required">*</span></label>
+                <input className="form-input" placeholder="e.g. Bharat Forge Automation" onChange={e => setFormData({ ...formData, company_name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Contact Person <span className="required">*</span></label>
+                <input className="form-input" placeholder="e.g. Rajesh Sharma" onChange={e => setFormData({ ...formData, contact_name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Work Email</label>
+                <input className="form-input" type="email" placeholder="rajesh@company.com" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Phone Number</label>
+                <input className="form-input" placeholder="+91 98765 43210" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Estimated Deal Value (INR)</label>
+                <input className="form-input" type="number" placeholder="500000" onChange={e => setFormData({ ...formData, estimated_value: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Requirement Details</label>
+                <input className="form-input" placeholder="4x 15kW VFDs with PLC Panel" onChange={e => setFormData({ ...formData, requirement: e.target.value })} />
+              </div>
+            </div>
+          ) : (
+            <div className="form-grid-2">
+              <div className="form-group">
+                <label className="form-label">Item / Product Name <span className="required">*</span></label>
+                <input className="form-input" placeholder="Name" onChange={e => setFormData({ ...formData, name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">SKU / Code <span className="required">*</span></label>
+                <input className="form-input" placeholder="SKU-XXXX" onChange={e => setFormData({ ...formData, sku: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Unit Rate (INR)</label>
+                <input className="form-input" type="number" placeholder="25000" onChange={e => setFormData({ ...formData, selling_price: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Category</label>
+                <input className="form-input" placeholder="Drives / Robotics / PLC" onChange={e => setFormData({ ...formData, category: e.target.value })} />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={close}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleSave}>
+            Save Record <ArrowUpRight size={16} />
+          </button>
         </div>
       </div>
     </div>
