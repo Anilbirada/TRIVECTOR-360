@@ -18,12 +18,19 @@ export async function runMigrations() {
     console.log('✅ Base enterprise schema verified.');
   }
 
-  // 2. Enterprise Schema Migration
-  const enterpriseMigrationPath = path.resolve(__dirname, '../db/migrations/001_enterprise_schema.sql');
-  if (fs.existsSync(enterpriseMigrationPath)) {
-    const enterpriseSchema = fs.readFileSync(enterpriseMigrationPath, 'utf-8');
-    await pool.query(enterpriseSchema);
-    console.log('✅ Enterprise modules schema verified.');
+  // 2. Discover and run all migrations in migrations directory
+  const migrationsDir = path.resolve(__dirname, '../db/migrations');
+  if (fs.existsSync(migrationsDir)) {
+    const files = fs.readdirSync(migrationsDir)
+      .filter(f => f.endsWith('.sql'))
+      .sort();
+
+    for (const file of files) {
+      const filePath = path.join(migrationsDir, file);
+      const sql = fs.readFileSync(filePath, 'utf-8');
+      await pool.query(sql);
+      console.log(`✅ Applied migration: ${file}`);
+    }
   }
 
   console.log('🚀 All database migrations completed successfully.');

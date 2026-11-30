@@ -18,6 +18,10 @@ import portalRouter from './modules/portal/portal.routes.js';
 import aiRouter from './modules/ai/ai.routes.js';
 import reportsRouter from './modules/reports/reports.routes.js';
 import notificationsRouter from './modules/notifications/notifications.routes.js';
+import staffRouter from './modules/staff/staff.routes.js';
+import departmentsRouter from './modules/staff/departments.routes.js';
+import designationsRouter from './modules/staff/designations.routes.js';
+import invitationsRouter from './modules/staff/invitations.routes.js';
 
 import { getDashboardKpis } from './modules/reports/reports.service.js';
 
@@ -33,13 +37,22 @@ router.get('/health', (_req, res) => {
   });
 });
 
-// 2. Authentication Router (includes /login which is unauthenticated)
+// 2. Public Onboarding & Invitations Router (token verification & password setup)
+router.use('/invitations', invitationsRouter);
+
+// 3. Authentication Router (includes /login which is unauthenticated)
 router.use('/auth', authRouter);
 
-// 3. Authenticated API Modules
+// 4. Authenticated API Modules
 router.use(authenticate);
 
-// Core Business & Operations Modules
+// Staff & Organizational Management
+router.use('/staff', staffRouter);
+router.use('/departments', departmentsRouter);
+router.use('/designations', designationsRouter);
+router.use('/hr', hrRouter);
+
+// Core Enterprise Operations Modules
 router.use('/crm', crmRouter);
 router.use('/customers', customersRouter);
 router.use('/quotations', quotationsRouter);
@@ -50,7 +63,6 @@ router.use('/engineering', engineeringRouter);
 router.use('/fulfilment', fulfilmentRouter);
 router.use('/finance', financeRouter);
 router.use('/service', serviceRouter);
-router.use('/hr', hrRouter);
 router.use('/portal', portalRouter);
 router.use('/ai', aiRouter);
 router.use('/reports', reportsRouter);
@@ -70,6 +82,6 @@ router.get('/dashboard', async (_req, res, next) => {
 router.use('/leads', crmRouter);
 router.use('/products', inventoryRouter);
 router.use('/invoices', financeRouter);
-router.use('/employees', hrRouter);
+router.use('/employees', staffRouter);
 
 export default router;

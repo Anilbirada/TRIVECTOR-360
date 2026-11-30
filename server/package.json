@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "nodemon --watch src src/index.js",
+    "dev": "nodemon --watch src -L src/index.js",
     "start": "node src/index.js",
     "migrate": "node src/migrate.js",
     "seed": "node src/seedEnterprise.js",
     "seed:demo": "node src/seedDemo.js",
     "init:db": "node src/migrate.js && node src/seedEnterprise.js && node src/seedDemo.js",
-    "test": "node --test tests/enterprise.test.js"
+    "test": "node tests/enterprise.test.js",
+    "test:staff": "node tests/staff.test.js",
+    "test:all": "node tests/enterprise.test.js && node tests/staff.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

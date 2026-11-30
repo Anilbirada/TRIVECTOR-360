@@ -9,7 +9,7 @@ export async function listEmployees({ department, status }) {
     LEFT JOIN roles ro ON ro.id = u.role_id
     LEFT JOIN employees mgr ON mgr.id = e.manager_id
     LEFT JOIN users m ON m.id = mgr.user_id
-    WHERE 1=1
+    WHERE e.is_archived = false
   `;
   const params = [];
 

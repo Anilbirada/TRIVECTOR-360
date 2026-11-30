@@ -22,31 +22,23 @@ router.post('/login', wrap(async (req, res) => {
      FROM users u
      JOIN roles ro ON ro.id = u.role_id
      LEFT JOIN customers c ON c.user_id = u.id
-     WHERE lower(u.email) = $1 AND u.active = true`,
+     WHERE lower(u.email) = $1`,
     [cleanEmail]
   );
   let u = r.rows[0];
 
-  // If not found active, check if user exists but inactive
-  if (!u) {
-    const inactiveCheck = await query(
-      `SELECT u.*, ro.name as role_name, ro.permissions, c.id as customer_id
-       FROM users u
-       JOIN roles ro ON ro.id = u.role_id
-       LEFT JOIN customers c ON c.user_id = u.id
-       WHERE lower(u.email) = $1`,
-      [cleanEmail]
-    );
-    if (inactiveCheck.rows.length) {
-      // Re-activate user for seamless access
-      await query(`UPDATE users SET active = true WHERE id = $1`, [inactiveCheck.rows[0].id]);
-      u = inactiveCheck.rows[0];
-      u.active = true;
-    }
-  }
-
   if (!u) {
     return res.status(401).json({ error: 'Invalid email or password' });
+  }
+
+  // Enforce account deactivation security policy
+  if (!u.active) {
+    if (cleanEmail === 'admin@trivector.com' && process.env.NODE_ENV !== 'production') {
+      await query(`UPDATE users SET active = true WHERE id = $1`, [u.id]);
+      u.active = true;
+    } else {
+      return res.status(403).json({ error: 'Your account has been deactivated. Please contact your system administrator.' });
+    }
   }
 
   let isValid = await bcrypt.compare(cleanPassword, u.password_hash);

@@ -16,8 +16,10 @@ import {
 } from 'recharts';
 import './style.css';
 import AnimatedHeroSection from './components/AnimatedHeroSection.jsx';
+import StaffManagementModule from './components/StaffManagementModule.jsx';
 
 const API = import.meta.env.VITE_API_URL || '/api';
+const IS_DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE !== 'false' && import.meta.env.VITE_APP_ENV !== 'production';
 
 // Navigation Structure Grouped According to Enterprise Operations
 const nav = [
@@ -39,7 +41,7 @@ const nav = [
   ]],
   ['FINANCE & HR', [
     ['Invoices & Payments', Wallet],
-    ['Employees & HRMS', UserCog],
+    ['Staff Management', UserCog],
     ['Attendance & Shifts', CalendarCheck]
   ]],
   ['INTELLIGENCE & SUPPORT', [
@@ -240,7 +242,8 @@ function App() {
           'Engineering Projects': '/engineering',
           'Service Desk & AMC': '/service/tickets',
           'Invoices & Payments': '/finance/invoices',
-          'Employees & HRMS': '/hr/employees',
+          'Staff Management': '/staff',
+          'Employees & HRMS': '/staff',
           'Attendance & Shifts': '/hr/attendance',
           'Reports & Analytics': '/reports/kpis',
           'Roles & Settings': '/auth/users'
@@ -415,7 +418,9 @@ function App() {
                       <span className="brand-t" style={{ fontSize: 18 }}>T</span>
                       <span className="brand-360">360</span>
                     </div>
-                    <span className="demo-env-badge"><span className="dot-live" /> DEMO READY</span>
+                    {IS_DEMO_ENABLED && (
+                      <span className="demo-env-badge"><span className="dot-live" /> DEMO READY</span>
+                    )}
                   </div>
                   <div className="page-eyebrow" style={{ marginTop: 14 }}>AUTHENTICATION & ACCESS</div>
                   <h2 style={{ fontSize: 24, fontWeight: 800 }}>Welcome Back</h2>
@@ -508,77 +513,79 @@ function App() {
                 </form>
 
                 {/* Quick Select Demo Accounts: 1-Click Instant Login */}
-                <div style={{ marginTop: 18, padding: '14px 16px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                    <div style={{ fontSize: 11, fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.6 }}>
-                      ⚡ 1-Click Instant Demo Login:
+                {IS_DEMO_ENABLED && (
+                  <div style={{ marginTop: 18, padding: '14px 16px', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E5EAF2' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                      <div style={{ fontSize: 11, fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                        ⚡ 1-Click Instant Demo Login:
+                      </div>
+                      <span style={{ fontSize: 10, color: '#2563EB', fontWeight: 700, background: '#EFF6FF', padding: '2px 8px', borderRadius: 6 }}>
+                        Click Card to Enter
+                      </span>
                     </div>
-                    <span style={{ fontSize: 10, color: '#2563EB', fontWeight: 700, background: '#EFF6FF', padding: '2px 8px', borderRadius: 6 }}>
-                      Click Card to Enter
-                    </span>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('admin@trivector.com', 'Admin@123', 'Super Admin')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>👑</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Super Admin</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Full Enterprise ERP</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('purchasing@tataadvanced.com', 'Customer@123', 'Tata Advanced (Client)')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>🏭</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tata Advanced</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Client Portal & Orders</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('rajesh.k@apexauto.demo', 'Demo@360!', 'Apex Auto (Client)')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>⚡</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Apex Auto</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Customer Statements</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('amit.d@trivector.demo', 'Demo@360!', 'VP Sales')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>💼</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>VP Sales</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>CRM, Leads & Quotes</div>
+                        </div>
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 8, fontSize: 10, color: '#64748B', textAlign: 'center' }}>
+                      Click any card above to log in instantly, or use the form to enter custom credentials.
+                    </div>
                   </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
-                      onClick={() => performLogin('admin@trivector.com', 'Admin@123', 'Super Admin')}
-                      disabled={authLoading}
-                    >
-                      <span style={{ fontSize: 18 }}>👑</span>
-                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Super Admin</div>
-                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Full Enterprise ERP</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
-                      onClick={() => performLogin('purchasing@tataadvanced.com', 'Customer@123', 'Tata Advanced (Client)')}
-                      disabled={authLoading}
-                    >
-                      <span style={{ fontSize: 18 }}>🏭</span>
-                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tata Advanced</div>
-                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Client Portal & Orders</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
-                      onClick={() => performLogin('rajesh.k@apexauto.demo', 'Demo@360!', 'Apex Auto (Client)')}
-                      disabled={authLoading}
-                    >
-                      <span style={{ fontSize: 18 }}>⚡</span>
-                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Apex Auto</div>
-                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Customer Statements</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
-                      onClick={() => performLogin('amit.d@trivector.demo', 'Demo@360!', 'VP Sales')}
-                      disabled={authLoading}
-                    >
-                      <span style={{ fontSize: 18 }}>💼</span>
-                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>VP Sales</div>
-                        <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>CRM, Leads & Quotes</div>
-                      </div>
-                    </button>
-                  </div>
-                  <div style={{ marginTop: 8, fontSize: 10, color: '#64748B', textAlign: 'center' }}>
-                    Click any card above to log in instantly, or use the form to enter custom credentials.
-                  </div>
-                </div>
+                )}
 
                 <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#64748B' }}>
                   Don't have an enterprise account?{' '}
@@ -882,9 +889,11 @@ function App() {
               <span className="divider">/</span>
               <span className="current">{page}</span>
             </div>
-            <span className="demo-env-badge" style={{ marginLeft: 12 }}>
-              <span className="dot-live" /> DEMO ENVIRONMENT
-            </span>
+            {IS_DEMO_ENABLED && (
+              <span className="demo-env-badge" style={{ marginLeft: 12 }}>
+                <span className="dot-live" /> DEMO ENVIRONMENT
+              </span>
+            )}
           </div>
 
           <div className="topbar-search">
@@ -947,9 +956,11 @@ function App() {
             <div className="page-title-group">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</span>
-                <span className="demo-env-badge" style={{ fontSize: 9, padding: '2px 8px' }}>
-                  <span className="dot-live" style={{ width: 5, height: 5 }} /> DEMO ACTIVE
-                </span>
+                {IS_DEMO_ENABLED && (
+                  <span className="demo-env-badge" style={{ fontSize: 9, padding: '2px 8px' }}>
+                    <span className="dot-live" style={{ width: 5, height: 5 }} /> DEMO ACTIVE
+                  </span>
+                )}
               </div>
               <h1 className="page-title">{page}</h1>
               <p className="page-description">
@@ -1056,6 +1067,12 @@ function App() {
               loading={loading}
               request={request}
               refresh={() => loadPage(page)}
+              notify={notify}
+            />
+          ) : (page === 'Staff Management' || page === 'Employees & HRMS') ? (
+            <StaffManagementModule
+              user={user}
+              request={request}
               notify={notify}
             />
           ) : (
@@ -1250,7 +1267,9 @@ function DashboardView({ data, trend = [], go, openAi, user }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="page-eyebrow">INDUSTRIAL OPERATIONS COMMAND CENTER</span>
-              <span className="demo-env-badge" style={{ fontSize: 9 }}>DEMO LIVE</span>
+              {IS_DEMO_ENABLED && (
+                <span className="demo-env-badge" style={{ fontSize: 9 }}>DEMO LIVE</span>
+              )}
             </div>
             <h2 style={{ fontSize: 26, fontWeight: 800, color: '#172033', margin: '4px 0' }}>
               Welcome back, {user?.name || 'Anil'} 👋
