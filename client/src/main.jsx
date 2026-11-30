@@ -17,6 +17,8 @@ import {
 import './style.css';
 import AnimatedHeroSection from './components/AnimatedHeroSection.jsx';
 import StaffManagementModule from './components/StaffManagementModule.jsx';
+import DesignerWorkspace from './components/DesignerWorkspace.jsx';
+import WorkerWorkbench from './components/WorkerWorkbench.jsx';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const IS_DEMO_ENABLED = import.meta.env.VITE_DEMO_MODE !== 'false' && import.meta.env.VITE_APP_ENV !== 'production';
@@ -352,30 +354,37 @@ function App() {
     }
   }
 
-  async function sendAI(e) {
-    e.preventDefault();
-    if (!aiInput.trim()) return;
-    const text = aiInput.trim();
+  async function sendAI(e, overrideText) {
+    if (e && e.preventDefault) e.preventDefault();
+    const text = (overrideText || aiInput).trim();
+    if (!text || aiLoading) return;
     setAiInput('');
-    setAiMessages(prev => [...prev, { role: 'user', text }]);
+    const updatedMessages = [...aiMessages, { role: 'user', text }];
+    setAiMessages(updatedMessages);
     setAiLoading(true);
     try {
       const d = await request('/ai/assistant', {
         method: 'POST',
-        body: JSON.stringify({ question: text, mode: aiMode })
+        body: JSON.stringify({
+          message: text,
+          question: text,
+          mode: aiMode,
+          history: updatedMessages.slice(-6)
+        })
       });
       setAiMessages(prev => [
         ...prev,
         {
           role: 'assistant',
-          text: d.answer || 'Response generated.',
-          sources: d.sources || []
+          text: d.answer || 'Response generated from industrial knowledge base.',
+          sources: d.sources || [],
+          biData: d.biData || null
         }
       ]);
     } catch (err) {
       setAiMessages(prev => [
         ...prev,
-        { role: 'assistant', text: `AI Service Error: ${err.message}` }
+        { role: 'assistant', text: `AI Assistant Error: ${err.message}`, isError: true, retryText: text }
       ]);
     } finally {
       setAiLoading(false);
@@ -578,6 +587,34 @@ function App() {
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
                           <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>VP Sales</div>
                           <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>CRM, Leads & Quotes</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('designer@trivector.demo', 'Designer@360Pass!', 'CAD Designer')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>📐</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>CAD Designer</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Drawings & Schematics</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, padding: '10px 12px', textAlign: 'left', borderRadius: 10, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                        onClick={() => performLogin('worker@trivector.demo', 'Worker@360Pass!', 'Assembly Technician')}
+                        disabled={authLoading}
+                      >
+                        <span style={{ fontSize: 18 }}>🔧</span>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 800, fontSize: 12, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Shop Worker</div>
+                          <div style={{ fontSize: 10, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Workbench & Checklist</div>
                         </div>
                       </button>
                     </div>
@@ -839,6 +876,44 @@ function App() {
                 </button>
               ))}
             </div>
+          ) : user?.role === 'Designer' ? (
+            <div className="nav-section">
+              <div className="nav-section-title">DESIGN STUDIO</div>
+              {[
+                ['Dashboard', LayoutDashboard],
+                ['Engineering Projects', Factory],
+                ['Products Catalog', Package],
+                ['Attendance & Shifts', CalendarCheck]
+              ].map(([name, Icon]) => (
+                <button
+                  key={name}
+                  className={`nav-link ${page === name ? 'active' : ''}`}
+                  onClick={() => { setPage(name); setMobileMenuOpen(false); }}
+                >
+                  <Icon size={18} />
+                  <span className="nav-text">{name}</span>
+                </button>
+              ))}
+            </div>
+          ) : user?.role === 'Worker' ? (
+            <div className="nav-section">
+              <div className="nav-section-title">SHOP WORKBENCH</div>
+              {[
+                ['Dashboard', LayoutDashboard],
+                ['Engineering Projects', Factory],
+                ['Inventory & Warehouses', Boxes],
+                ['Attendance & Shifts', CalendarCheck]
+              ].map(([name, Icon]) => (
+                <button
+                  key={name}
+                  className={`nav-link ${page === name ? 'active' : ''}`}
+                  onClick={() => { setPage(name); setMobileMenuOpen(false); }}
+                >
+                  <Icon size={18} />
+                  <span className="nav-text">{name}</span>
+                </button>
+              ))}
+            </div>
           ) : (
             nav.map(([group, items]) => (
               <div className="nav-section" key={group}>
@@ -984,13 +1059,27 @@ function App() {
 
           {/* Page Routing */}
           {page === 'Dashboard' ? (
-            <DashboardView
-              data={rawData?.kpi}
-              trend={rawData?.trend}
-              go={setPage}
-              openAi={() => setAiOpen(true)}
-              user={user}
-            />
+            user?.role === 'Designer' ? (
+              <DesignerWorkspace
+                token={token}
+                user={user}
+                onOpenAI={() => setAiOpen(true)}
+              />
+            ) : user?.role === 'Worker' ? (
+              <WorkerWorkbench
+                token={token}
+                user={user}
+                onOpenAI={() => setAiOpen(true)}
+              />
+            ) : (
+              <DashboardView
+                data={rawData?.kpi}
+                trend={rawData?.trend}
+                go={setPage}
+                openAi={() => setAiOpen(true)}
+                user={user}
+              />
+            )
           ) : page === 'Quotations' ? (
             <QuotationsModule
               rows={filtered}
@@ -1103,9 +1192,21 @@ function App() {
                 <small>Industrial Automation Intelligence</small>
               </div>
             </div>
-            <button className="modal-close-btn" onClick={() => setAiOpen(false)}>
-              <X size={18} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {aiMessages.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-xs btn-secondary"
+                  onClick={() => setAiMessages([])}
+                  style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6 }}
+                >
+                  Clear
+                </button>
+              )}
+              <button className="modal-close-btn" onClick={() => setAiOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 6, padding: '10px 16px', background: '#F8FAFC', borderBottom: '1px solid #E5EAF2' }}>
@@ -1127,6 +1228,33 @@ function App() {
           </div>
 
           <div className="ai-chat-body">
+            {aiMessages.length === 0 && (
+              <div style={{ padding: '16px 8px', textAlign: 'center' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 10 }}>
+                  Suggested Technical & Business Queries:
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[
+                    'How do I troubleshoot a VFD overcurrent fault?',
+                    'Which orders are pending delivery?',
+                    'Show products below reorder level',
+                    'What are my assigned engineering tasks?',
+                    'List active project drawings & schematics'
+                  ].map((q, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, borderRadius: 8, background: '#FFFFFF', border: '1px solid #E2E8F0', cursor: 'pointer' }}
+                      onClick={() => sendAI(null, q)}
+                    >
+                      💡 {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {aiMessages.map((m, i) => (
               <div className={`chat-bubble ${m.role}`} key={i}>
                 <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
@@ -1141,6 +1269,16 @@ function App() {
                       </div>
                     ))}
                   </div>
+                )}
+                {m.isError && m.retryText && (
+                  <button
+                    type="button"
+                    className="btn btn-xs btn-secondary"
+                    style={{ marginTop: 8, fontSize: 11 }}
+                    onClick={() => sendAI(null, m.retryText)}
+                  >
+                    🔄 Retry Question
+                  </button>
                 )}
               </div>
             ))}

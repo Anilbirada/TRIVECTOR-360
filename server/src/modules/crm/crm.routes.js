@@ -3,9 +3,13 @@ import {
   listLeads, getLeadById, createLead, updateLead, 
   addLeadActivity, convertLeadToCustomer, getPipelineAnalytics 
 } from './crm.service.js';
+import { authorize } from '../../middleware/auth.js';
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Restrict CRM Leads to commercial and executive roles
+router.use(authorize('Super Admin', 'Admin', 'Sales Manager', 'Sales Executive', 'Marketing Manager'));
 
 router.get('/', wrap(async (req, res) => {
   const data = await listLeads(req.query);

@@ -11,7 +11,8 @@
     "init:db": "node src/migrate.js && node src/seedEnterprise.js && node src/seedDemo.js",
     "test": "node tests/enterprise.test.js",
     "test:staff": "node tests/staff.test.js",
-    "test:all": "node tests/enterprise.test.js && node tests/staff.test.js"
+    "test:qa": "node tests/qa_complete.test.js",
+    "test:all": "node tests/enterprise.test.js && node tests/staff.test.js && node tests/qa_complete.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

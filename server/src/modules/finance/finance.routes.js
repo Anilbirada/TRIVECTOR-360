@@ -3,9 +3,18 @@ import {
   listInvoices, getInvoiceById, createInvoiceFromOrder, 
   recordPaymentEntry, getCustomerLedger, getInvoicePdfBuffer 
 } from './finance.service.js';
+import { authorize } from '../../middleware/auth.js';
 
 const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Restrict finance modules to authorized commercial, finance and customer roles
+router.use(authorize('Super Admin', 'Admin', 'Finance Manager', 'Sales Manager', 'Sales Executive', 'Customer'));
+
+router.get('/', wrap(async (req, res) => {
+  const invoices = await listInvoices(req.query);
+  res.json(invoices);
+}));
 
 router.get('/invoices', wrap(async (req, res) => {
   const invoices = await listInvoices(req.query);

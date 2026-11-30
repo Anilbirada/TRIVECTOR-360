@@ -5,11 +5,12 @@ const router = Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 router.post('/assistant', wrap(async (req, res) => {
-  const { mode, message, context } = req.body;
-  if (!message) {
+  const message = req.body.message || req.body.question || '';
+  const { mode = 'Technical', context, history = [] } = req.body;
+  if (!message || !message.trim()) {
     return res.status(400).json({ error: 'Message is required' });
   }
-  const result = await processAiRequest({ mode, message, context }, req.user?.id || null);
+  const result = await processAiRequest({ mode, message: message.trim(), context, history }, req.user);
   res.json(result);
 }));
 
