@@ -952,33 +952,35 @@ function App() {
           )}
 
           {/* Page Header */}
-          <div className="page-header">
-            <div className="page-title-group">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</span>
-                {IS_DEMO_ENABLED && (
-                  <span className="demo-env-badge" style={{ fontSize: 9, padding: '2px 8px' }}>
-                    <span className="dot-live" style={{ width: 5, height: 5 }} /> DEMO ACTIVE
-                  </span>
+          {page !== 'Staff Management' && page !== 'Employees & HRMS' && (
+            <div className="page-header">
+              <div className="page-title-group">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="page-eyebrow">ENTERPRISE AUTOMATION OPERATIONS · 2026</span>
+                  {IS_DEMO_ENABLED && (
+                    <span className="demo-env-badge" style={{ fontSize: 9, padding: '2px 8px' }}>
+                      <span className="dot-live" style={{ width: 5, height: 5 }} /> DEMO ACTIVE
+                    </span>
+                  )}
+                </div>
+                <h1 className="page-title">{page}</h1>
+                <p className="page-description">
+                  Unified operations for Drives, PLCs, HMIs, Robotics, Engineering & After-Sales AMC.
+                </p>
+              </div>
+
+              <div className="header-actions">
+                <LiquidButton variant="glass" size="sm" icon={RefreshCw} onClick={() => loadPage(page)}>
+                  Refresh
+                </LiquidButton>
+                {user?.role !== 'Customer' && (
+                  <LiquidButton variant="primary" size="sm" icon={Plus} onClick={() => { setModal(page); }}>
+                    Add Record
+                  </LiquidButton>
                 )}
               </div>
-              <h1 className="page-title">{page}</h1>
-              <p className="page-description">
-                Unified operations for Drives, PLCs, HMIs, Robotics, Engineering & After-Sales AMC.
-              </p>
             </div>
-
-            <div className="header-actions">
-              <LiquidButton variant="glass" size="sm" icon={RefreshCw} onClick={() => loadPage(page)}>
-                Refresh
-              </LiquidButton>
-              {user?.role !== 'Customer' && (
-                <LiquidButton variant="primary" size="sm" icon={Plus} onClick={() => { setModal(page); }}>
-                  Add Record
-                </LiquidButton>
-              )}
-            </div>
-          </div>
+          )}
 
           {/* Page Routing */}
           {page === 'Dashboard' ? (

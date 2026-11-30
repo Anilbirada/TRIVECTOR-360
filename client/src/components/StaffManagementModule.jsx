@@ -1042,8 +1042,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 8. ADD EMPLOYEE MODAL */}
       {/* ==================================================================== */}
       {addModalOpen && (
-        <div className="modal-overlay" onClick={() => setAddModalOpen(false)}>
-          <div className="modal-window" style={{ maxWidth: 740, width: '100%', maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setAddModalOpen(false)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 740, width: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <div>
                 <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--primary-blue)', textTransform: 'uppercase' }}>ONBOARDING & LIFECYCLE</div>
@@ -1303,8 +1311,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 9. EDIT EMPLOYEE MODAL */}
       {/* ==================================================================== */}
       {editModalOpen && (
-        <div className="modal-overlay" onClick={() => setEditModalOpen(null)}>
-          <div className="modal-window" style={{ maxWidth: 740, width: '100%', maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setEditModalOpen(null)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 740, width: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <div>
                 <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--primary-blue)', textTransform: 'uppercase' }}>UPDATE PROFILE</div>
@@ -1458,8 +1474,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 10. DEACTIVATE CONFIRMATION MODAL */}
       {/* ==================================================================== */}
       {deactivateModalOpen && (
-        <div className="modal-overlay" onClick={() => setDeactivateModalOpen(null)}>
-          <div className="modal-window" style={{ maxWidth: 520, width: '100%' }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setDeactivateModalOpen(null)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 520, width: '100%', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header" style={{ background: '#FEF2F2', borderBottom: '1px solid #FECACA' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ padding: 8, background: '#FEE2E2', borderRadius: '50%', color: '#DC2626' }}>
@@ -1764,8 +1788,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 12. DEPARTMENT CREATE / EDIT MODAL */}
       {/* ==================================================================== */}
       {deptModalOpen && (
-        <div className="modal-overlay" onClick={() => setDeptModalOpen(null)}>
-          <div className="modal-window" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setDeptModalOpen(null)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 480, width: '100%', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
                 {deptModalOpen.isNew ? 'Create Department' : `Edit Department: ${deptModalOpen.name}`}
@@ -1784,6 +1816,7 @@ export default function StaffManagementModule({ user, request, notify }) {
                 }
                 setDeptModalOpen(null);
                 loadAuxData();
+                loadDirectory(page);
               } catch (err) {
                 notify(err.message || 'Operation failed');
               }
@@ -1830,8 +1863,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 13. DESIGNATION CREATE / EDIT MODAL */}
       {/* ==================================================================== */}
       {desigModalOpen && (
-        <div className="modal-overlay" onClick={() => setDesigModalOpen(null)}>
-          <div className="modal-window" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setDesigModalOpen(null)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 480, width: '100%', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
                 {desigModalOpen.isNew ? 'Create Designation' : `Edit: ${desigModalOpen.name}`}
@@ -1850,6 +1891,7 @@ export default function StaffManagementModule({ user, request, notify }) {
                 }
                 setDesigModalOpen(null);
                 loadAuxData();
+                loadDirectory(page);
               } catch (err) {
                 notify(err.message || 'Operation failed');
               }
@@ -1901,8 +1943,16 @@ export default function StaffManagementModule({ user, request, notify }) {
       {/* 14. DOCUMENT UPLOAD MODAL */}
       {/* ==================================================================== */}
       {docModalOpen && profileDrawerData && (
-        <div className="modal-overlay" onClick={() => setDocModalOpen(false)}>
-          <div className="modal-window" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
+        <div 
+          className="modal-backdrop modal-overlay" 
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: 24 }}
+          onClick={() => setDocModalOpen(false)}
+        >
+          <div 
+            className="modal-window" 
+            style={{ maxWidth: 440, width: '100%', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid #E2E8F0', position: 'relative', zIndex: 10000 }} 
+            onClick={e => e.stopPropagation()}
+          >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Upload Staff Document</h3>
               <button className="modal-close-btn" onClick={() => setDocModalOpen(false)}><X size={18} /></button>
